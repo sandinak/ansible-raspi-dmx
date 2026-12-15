@@ -1,55 +1,23 @@
 ---
-- name: install fcserver
-  become: yes
-  block:
-    - name: check for {{ fadecandy.bin }}
-      stat:
-        path: "{{ fadecandy.bin }}"
-      register: _fc_bin
-
-    - name: build fcserver from source
-      when: not _fc_bin.stat.exists
-      block:
-        - name: install build packages
-          apt:
-            name:
-              - git
-              - build-essential
-            state: present
-
-        - name: git clone {{ fadecandy.git_repo }}
-          git:
-            repo: "{{ fadecandy.git_repo }}"
-            dest: "{{ fadecandy.working_dir }}"
-            force: true
-
-        - name: build fcserver
-          command: make submodules all
-          args:
-            chdir: "{{ fadecandy.working_dir }}/server"
-            creates: "{{ fadecandy.working_dir }}/server/fcserver"
-
-        - name: install fcserver in {{ fadecandy.bin }}
-          copy:
-            remote_src: yes
-            src: "{{ fadecandy.working_dir }}/server/fcserver"
-            dest: "{{ fadecandy.bin }}"
-            mode: "0755"
-            owner: root
-            group: root
-          notify: restart fcserver
-
 - name: get the OS architecture (arm64 / armhf)
   command: dpkg --print-architecture
   register: _dpkg_arch
   changed_when: false
   check_mode: no
 
-- name: keep a copy of fcserver for the SD builder
-  fetch:
-    src: "{{ fadecandy.bin }}"
-    dest: "{{ fadecandy_binary_cache }}/fcserver-{{ _dpkg_arch.stdout }}"
-    flat: yes
+# The SD builder normally puts fcserver on the card already; this covers
+# Pis set up any other way. The binary comes from this repo's "fcserver"
+# release (see bin/build_fcserver.sh).
+- name: install fcserver-{{ _dpkg_arch.stdout }} in {{ fadecandy.bin }}
+  become: yes
+  get_url:
+    url: "{{ fadecandy_release_url }}/fcserver-{{ _dpkg_arch.stdout }}"
+    dest: "{{ fadecandy.bin }}"
+    mode: "0755"
+    owner: root
+    group: root
+    force: false
+  notify: restart fcserver
 
 - name: write {{ fadecandy.config }}
   become: yes

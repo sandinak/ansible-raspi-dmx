@@ -2,12 +2,10 @@
 fadecandy:
   bin: /usr/local/bin/fcserver
   config: /usr/local/etc/fcserver.json
-  git_repo: https://github.com/scanlime/fadecandy
-  working_dir: /usr/local/src/fadecandy
 
 fcserver_port: 7890
 fcserver_ip: 'null'
 
-# Built fcserver binaries are copied back here, one per CPU architecture,
-# so the SD builder can put them on new cards (no internet needed there).
-fadecandy_binary_cache: "{{ lookup('env', 'HOME') }}/Documents/Images"
+# prebuilt fcserver-arm64 / fcserver-armhf, published by
+# .github/workflows/fcserver.yml (bin/build_fcserver.sh)
+fadecandy_release_url: https://github.com/sandinak/ansible-raspi-dmx/releases/download/fcserver

@@ -1,7 +1,7 @@
 name: fcserver
 
-# Builds the Fadecandy server (fcserver) for Raspberry Pi OS on Debian
-# Trixie, 64-bit (arm64) and 32-bit (armhf). Pushes to master publish the
+# Builds the Fadecandy server (fcserver) with bin/build_fcserver.sh for
+# Raspberry Pi OS on Debian Trixie, 64-bit (arm64) and 32-bit (armhf). Pushes to master publish the
 # binaries on the "fcserver" release, where the SD builder downloads them
 # so new cards come up with fcserver without internet on the Pi.
 
@@ -11,13 +11,14 @@ on:
     branches: [master]
     paths:
       - .github/workflows/fcserver.yml
+      - bin/build_fcserver.sh
+      - files/fadecandy/**
   pull_request:
     paths:
       - .github/workflows/fcserver.yml
+      - bin/build_fcserver.sh
+      - files/fadecandy/**
 
-env:
-  FADECANDY_REPO: https://github.com/scanlime/fadecandy
-  FADECANDY_REF: master
 
 jobs:
   build:
@@ -39,25 +40,20 @@ jobs:
         with:
           platforms: arm
 
+      - uses: actions/checkout@v4
+
       - name: build fcserver in debian:trixie (${{ matrix.platform }})
         run: |
-          mkdir -p out
           docker run --rm --platform ${{ matrix.platform }} \
-            -v "$PWD/out:/out" \
-            -e FADECANDY_REPO -e FADECANDY_REF \
+            -v "$PWD:/repo" -w /repo \
             debian:trixie sh -euxc '
-              apt-get update
-              apt-get install -y --no-install-recommends build-essential git ca-certificates file
-              git clone "$FADECANDY_REPO" /src
-              cd /src
-              git checkout "$FADECANDY_REF"
-              git rev-parse HEAD > /out/fadecandy-commit.txt
-              cd server
-              make submodules
-              make
-              file fcserver
-              ./fcserver --help 2>&1 | head -3 || true
-              cp fcserver /out/fcserver-$(dpkg --print-architecture)
+              apt-get update -qq
+              apt-get install -y -qq --no-install-recommends \
+                build-essential git ca-certificates python-is-python3 file >/dev/null
+              git config --global --add safe.directory "*"
+              bin/build_fcserver.sh out/fcserver-$(dpkg --print-architecture)
+              file out/fcserver-*
+              cp out/fcserver-*.source out/fadecandy-commit.txt
             '
           ls -l out
           test -f out/fcserver-${{ matrix.arch }}

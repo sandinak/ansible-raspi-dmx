@@ -8,8 +8,9 @@
 # hostname, and its static address (ipaddress) on wifi so Ansible can reach
 # it at the address in the inventory on first boot, wired (eth0) preferred
 # and wifi (wlan0) as backup. If the host has fcserver_config (steps), the
-# card also installs and starts the Fadecandy server on first boot. Its
-# config.txt lines (global.config_txt + config_txt, e.g. the gpio-ir-tx
+# card also gets the Fadecandy server (prebuilt, from this repo's fcserver
+# release), its config and service, and starts it on first boot.
+# Its config.txt lines (global.config_txt + config_txt, e.g. the gpio-ir-tx
 # overlay for ir_towers) go on the card too.
 - name: check {{ sd_mountpoint }} is a cloud-init image
   stat:
@@ -90,14 +91,14 @@
         src: "{{ _sd_fcserver_bin.stat.path }}"
         dest: "{{ sd_mountpoint }}/fcserver"
 
-    - name: no cached fcserver, the Pi will build it on first boot
+    - name: no fcserver for the card
       when: not _sd_fcserver_bin.stat.exists
       debug:
         msg: >-
           {{ fadecandy_binary_cache }}/fcserver-{{ _sd_dpkg_arch }} not found
           and the download from {{ fadecandy_release_url }} failed
-          ({{ _sd_fcserver_download.msg | default('') }}), so the Pi builds
-          fcserver from GitHub on first boot (needs internet).
+          ({{ _sd_fcserver_download.msg | default('') }}). The card gets the
+          Fadecandy config but no fcserver; steps.yml installs it later.
 
 - name: card will boot as {{ _sd_hostname | default('raspberrypi', true) }}
   debug:
