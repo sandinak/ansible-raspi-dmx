@@ -110,7 +110,7 @@ vendored here as the submodule `external/ir-artnet-controller`. Fetch it once
 git submodule update --init
 ```
 Towers are the `ir_towers` group in `inventory/show/show.yml` (Art-Net node
-block: wired 172.18.1.32/27, wifi 172.18.1.160/27). Each needs `ir_artnet_universe`, matching its QLC+
+block: 172.18.2.32/27 on LIGHTS, same positions on CONTROL 172.18.1.0/24). Each needs `ir_artnet_universe`, matching its QLC+
 output universe. The cue map is `ir_artnet_channels`; the default in
 `roles/ir_artnet_tower/defaults/main.yml` is the field-tested two-channel
 candle patch (ch1 function, ch2 repeat). Build a card and provision:

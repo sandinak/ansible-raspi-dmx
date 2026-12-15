@@ -5,7 +5,7 @@
 # - eth0 on the LIGHTS network (env_network): ipaddress, from the group's
 #   /27 block in network.yml. Art-Net / OPC / show traffic.
 # - wlan0 on the CONTROL wifi (control_ssid, control_network): same host
-#   position, e.g. cs-2 172.18.1.70 on LIGHTS -> .70 on control_network.
+#   position, e.g. cs-2 172.18.2.70 on LIGHTS -> 172.18.1.70 on CONTROL.
 #   Carries the default route when a control network is set.
 #
 # Without control_ssid (e.g. the home inventory) wifi joins wifi_ssid with
