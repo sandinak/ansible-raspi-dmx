@@ -63,4 +63,13 @@ ir_artnet_channels:
       4: "candles:Light"
       5: "candles:Dim"
       6: "candles:Brighten"
+
+# QLC+ fixture definition for the desk, generated from ir_artnet_channels so
+# it always matches what the towers run. Written on the machine running
+# Ansible into QLC+'s user fixtures folder (skipped if that folder doesn't
+# exist). Towers with a different cue map need their own ir_artnet_qlc_model.
+ir_artnet_qlc_fixture_dir: "{{ lookup('env', 'HOME') }}/Library/Application Support/QLC+/Fixtures"
+ir_artnet_qlc_manufacturer: PHS Chorus
+ir_artnet_qlc_model: IR Tower
+ir_artnet_qlc_author: ansible-raspi-dmx
 ...

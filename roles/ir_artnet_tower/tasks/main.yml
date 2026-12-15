@@ -72,6 +72,60 @@
       changed_when: false
       when: _ir_artnet_tmp.path is defined
 
+# --- QLC+ fixture definition for the desk ---------------------------------
+- name: describe the cue map as a QLC+ fixture
+  set_fact:
+    _ir_artnet_qlc:
+      model: "{{ ir_artnet_qlc_model }}"
+      channels: "{{ ir_artnet_channels | ir_artnet_qlc_channels }}"
+
+- name: write the QLC+ fixture definition
+  delegate_to: localhost
+  become: no
+  run_once: true
+  block:
+    - name: towers sharing a fixture model must share a cue map
+      assert:
+        that: >-
+          hostvars[item]._ir_artnet_qlc.channels ==
+          (ansible_play_hosts | map('extract', hostvars, '_ir_artnet_qlc')
+           | selectattr('model', 'equalto', hostvars[item]._ir_artnet_qlc.model)
+           | first).channels
+        fail_msg: >-
+          {{ item }} has a different cue map from another tower using QLC+
+          model "{{ hostvars[item]._ir_artnet_qlc.model }}"; give it its own
+          ir_artnet_qlc_model.
+        quiet: true
+      loop: "{{ ansible_play_hosts }}"
+
+    - name: check for the QLC+ fixtures folder
+      stat:
+        path: "{{ ir_artnet_qlc_fixture_dir }}"
+      register: _qlc_dir
+
+    - name: QLC+ fixtures folder not found
+      debug:
+        msg: >-
+          {{ ir_artnet_qlc_fixture_dir }} doesn't exist, so the QLC+ fixture
+          definition wasn't written. Set ir_artnet_qlc_fixture_dir to write it.
+      when: not _qlc_dir.stat.exists
+
+    - name: write {{ ir_artnet_qlc_manufacturer }} {{ item.model }} to QLC+
+      template:
+        src: fixture.qxf.j2
+        dest: >-
+          {{ ir_artnet_qlc_fixture_dir }}/{{ (ir_artnet_qlc_manufacturer ~ '-' ~ item.model) | replace(' ', '-') }}.qxf
+        mode: "0644"
+      vars:
+        _qlc_model: "{{ item.model }}"
+        _qlc_channels: "{{ item.channels }}"
+      loop: >-
+        {{ ansible_play_hosts | map('extract', hostvars, '_ir_artnet_qlc')
+           | unique(attribute='model') }}
+      loop_control:
+        label: "{{ item.model }}"
+      when: _qlc_dir.stat.exists
+
 # --- the tower -------------------------------------------------------------
 - name: install system packages
   become: yes

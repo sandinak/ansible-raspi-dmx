@@ -1,0 +1,35 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!DOCTYPE FixtureDefinition>
+<!-- MANAGED BY ANSIBLE (ansible-raspi-dmx, role ir_artnet_tower): generated
+     from ir_artnet_channels, the same cue map the towers run. Edit the
+     inventory and re-run playbooks/build/ir_towers.yml, not this file. -->
+<FixtureDefinition xmlns="http://www.qlcplus.org/FixtureDefinition">
+  <Creator>
+    <Version>4.12.2</Version>
+    <Name>ansible-raspi-dmx</Name>
+    <Author>{{ ir_artnet_qlc_author }}</Author>
+  </Creator>
+  <Manufacturer>{{ ir_artnet_qlc_manufacturer | e }}</Manufacturer>
+  <Model>{{ _qlc_model | e }}</Model>
+  <Type>Other</Type>
+{% for ch in _qlc_channels %}
+  <Channel Name="{{ ch.name | e }}">
+    <Group Byte="0">{{ ch.group }}</Group>
+{% for cap in ch.capabilities %}
+    <Capability Min="{{ cap.min }}" Max="{{ cap.max }}">{{ cap.name | e }}</Capability>
+{% endfor %}
+  </Channel>
+{% endfor %}
+  <Mode Name="{{ _qlc_channels | length }} Channel">
+{% for ch in _qlc_channels %}
+    <Channel Number="{{ loop.index0 }}">{{ ch.name | e }}</Channel>
+{% endfor %}
+  </Mode>
+  <Physical>
+    <Bulb Type="LED" Lumens="0" ColourTemperature="0"/>
+    <Dimensions Weight="0" Width="0" Height="0" Depth="0"/>
+    <Lens Name="Other" DegreesMin="0" DegreesMax="0"/>
+    <Focus Type="Fixed" PanMax="0" TiltMax="0"/>
+    <Technical PowerConsumption="0" DmxConnector="Other"/>
+  </Physical>
+</FixtureDefinition>
