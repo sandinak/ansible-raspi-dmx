@@ -1,7 +1,13 @@
 show:
   vars:
-    env_network: 172.18.1.0/24
+    # LIGHTS (wired, show traffic): 172.18.2.0/24, router 172.18.2.1
+    env_network: 172.18.2.0/24
     wifi_ssid: LIGHTS
+    # CONTROL wifi (see global addressing.yml); password is
+    # wifi_control_psk in the vaulted secrets. Gateway defaults to .1;
+    # set control_gateway if it's gw.show (.254) instead.
+    control_ssid: CONTROL
+    control_network: 172.18.1.0/24
   children:
     routers:
     sd_builder:
@@ -15,7 +21,7 @@ props:
     steps:
 
 # Art-Net IR blasters for the candles (sandinak/ir-artnet-controller).
-# Art-Net nodes block: 172.18.1.32/27 wired, wifi 128 higher (.160/27). ir_artnet_universe must match the
+# Art-Net nodes block: 172.18.2.32/27 on LIGHTS, same position on CONTROL wifi. ir_artnet_universe must match the
 # QLC+ output universe for each tower and stay clear of the steps' universes.
 # Addresses and universes below are placeholders until confirmed.
 ir_towers:

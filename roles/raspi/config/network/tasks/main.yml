@@ -1,12 +1,11 @@
 ---
-- name: set ARP sysctls for eth0 + wlan0 on one subnet
+# Earlier builds put eth0 and wlan0 on one subnet and needed ARP tweaks;
+# with separate LIGHTS and CONTROL networks they are not needed.
+- name: remove the old same-subnet ARP sysctls
   become: yes
-  ansible.posix.sysctl:
-    name: "{{ item.key }}"
-    value: "{{ item.value }}"
-    sysctl_file: /etc/sysctl.d/90-raspi-dmx-multihome.conf
-    reload: yes
-  loop: "{{ raspi_multihome_sysctl | dict2items }}"
+  file:
+    path: /etc/sysctl.d/90-raspi-dmx-multihome.conf
+    state: absent
 
 - name: NetworkManager runs the interfaces
   become: yes

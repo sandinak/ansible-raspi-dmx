@@ -1,7 +1,29 @@
 ---
-# Each Pi has a wired address (ipaddress, from its group's /27 block in
-# network.yml) and its own wifi address. The wifi address mirrors the wired
-# one in the upper half of env_network: wired 172.18.1.70 -> wifi
-# 172.18.1.198. Blocks 0-3 (.0-.127) are wired; .128-.255 are wifi.
-wifi_ip_offset: 128
-wifi_ipaddress: "{{ ipaddress | ansible.utils.ipmath(wifi_ip_offset) if ipaddress | default('', true) | length > 0 else '' }}"
+# Each Pi has two interfaces on two separate networks, so neither ARP nor
+# routing can flip traffic between them:
+#
+# - eth0 on the LIGHTS network (env_network): ipaddress, from the group's
+#   /27 block in network.yml. Art-Net / OPC / show traffic.
+# - wlan0 on the CONTROL wifi (control_ssid, control_network): same host
+#   position, e.g. cs-2 172.18.2.70 on LIGHTS -> 172.18.1.70 on CONTROL.
+#   Carries the default route when a control network is set.
+#
+# Without control_ssid (e.g. the home inventory) wifi joins wifi_ssid with
+# DHCP and the default route stays on eth0.
+
+raspi_wifi_ssid: "{{ control_ssid | default(wifi_ssid | default('')) }}"
+raspi_wifi_password: "{{ wifi_control_psk | default('') if control_ssid is defined else wifi_password | default('') }}"
+
+# host position of ipaddress inside env_network
+raspi_host_offset: >-
+  {{ (ipaddress | ansible.utils.ipaddr('int')) - (env_network | ansible.utils.ipaddr('network') | ansible.utils.ipaddr('int'))
+     if ipaddress | default('', true) | length > 0 and env_network is defined else '' }}
+
+# static wifi address; empty (DHCP) until control_network is set
+wifi_ipaddress: >-
+  {{ control_network | ansible.utils.ipaddr('network') | ansible.utils.ipmath(raspi_host_offset | int)
+     if control_network is defined and raspi_host_offset | string | length > 0 else '' }}
+
+# gateways: first host of each network unless set
+lights_gateway: "{{ env_gateway | default(env_network | ansible.utils.ipaddr('network') | ansible.utils.ipmath(1) if env_network is defined else '') }}"
+wifi_gateway: "{{ control_gateway | default(control_network | ansible.utils.ipaddr('network') | ansible.utils.ipmath(1) if control_network is defined else '') }}"

@@ -1,44 +1,47 @@
 # written by ansible-raspi-dmx sd_builder
-# eth0 and wlan0 are separate (no bond), each with its own address. Wired
-# is preferred through a lower route metric; wifi takes over when the
-# cable is out.
+# eth0 (LIGHTS) and wlan0 (CONTROL wifi) are separate networks, each with
+# its own address; see inventory/global/group_vars/all/addressing.yml.
 network:
   version: 2
   ethernets:
     renderer: NetworkManager
     eth0:
-{% if _sd_address is defined %}
+{% if _sd_address | length > 0 %}
       dhcp4: false
       addresses:
-        - {{ _sd_address | trim }}
+        - {{ _sd_address }}
+{% if _sd_eth_gateway | length > 0 %}
       routes:
         - to: default
-          via: {{ _sd_gateway | trim }}
+          via: {{ _sd_eth_gateway }}
           metric: {{ raspi_eth_route_metric }}
       nameservers:
         addresses:
-          - {{ _sd_gateway | trim }}
+          - {{ _sd_eth_gateway }}
+{% endif %}
 {% else %}
       dhcp4: true
       dhcp4-overrides:
         route-metric: {{ raspi_eth_route_metric }}
 {% endif %}
       optional: true
-{% if wifi_ssid is defined %}
+{% if _sd_wifi_ssid | length > 0 %}
   wifis:
     renderer: NetworkManager
     wlan0:
-{% if _sd_address is defined %}
+{% if _sd_wifi_address | length > 0 %}
       dhcp4: false
       addresses:
-        - {{ _sd_wifi_address | trim }}
+        - {{ _sd_wifi_address }}
+{% if _sd_wifi_gateway | length > 0 %}
       routes:
         - to: default
-          via: {{ _sd_gateway | trim }}
+          via: {{ _sd_wifi_gateway }}
           metric: {{ raspi_wifi_route_metric }}
       nameservers:
         addresses:
-          - {{ _sd_gateway | trim }}
+          - {{ _sd_wifi_gateway }}
+{% endif %}
 {% else %}
       dhcp4: true
       dhcp4-overrides:
@@ -46,8 +49,8 @@ network:
 {% endif %}
       regulatory-domain: {{ wifi_country_code | to_json }}
       access-points:
-        {{ wifi_ssid | to_json }}:
-          password: {{ wifi_password | to_json }}
+        {{ _sd_wifi_ssid | to_json }}:
+          password: {{ _sd_wifi_password | to_json }}
 {% if wifi_hidden | default(false) | bool %}
           hidden: true
 {% endif %}
