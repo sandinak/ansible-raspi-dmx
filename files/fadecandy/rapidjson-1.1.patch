@@ -1,0 +1,105 @@
+diff --git a/server/src/fcdevice.cpp b/server/src/fcdevice.cpp
+index 8347fa4..fd3ece0 100644
+--- a/server/src/fcdevice.cpp
++++ b/server/src/fcdevice.cpp
+@@ -708,6 +708,6 @@ std::string FCDevice::getName()
+ void FCDevice::describe(rapidjson::Value &object, Allocator &alloc)
+ {
+     USBDevice::describe(object, alloc);
+-    object.AddMember("version", mVersionString, alloc);
++    object.AddMember("version", rapidjson::StringRef(static_cast<const char *>(mVersionString)), alloc);
+     object.AddMember("bcd_version", mDD.bcdDevice, alloc);
+ }
+diff --git a/server/src/fcserver.cpp b/server/src/fcserver.cpp
+index 8a41ed1..9025901 100644
+--- a/server/src/fcserver.cpp
++++ b/server/src/fcserver.cpp
+@@ -539,11 +539,11 @@ void FCServer::jsonListConnectedDevices(rapidjson::Document &message)
+ void FCServer::jsonServerInfo(rapidjson::Document &message)
+ {
+     // Server version
+-    message.AddMember("version", kFCServerVersion, message.GetAllocator());
++    message.AddMember("version", rapidjson::StringRef(kFCServerVersion), message.GetAllocator());
+ 
+     // Server configuration
+     message.AddMember("config", rapidjson::kObjectType, message.GetAllocator());
+-    message.DeepCopy(message["config"], mConfig);
++    message["config"].CopyFrom(mConfig, message.GetAllocator());
+ }
+ 
+ void FCServer::jsonConnectedDevicesChanged()
+diff --git a/server/src/main.cpp b/server/src/main.cpp
+index 9242883..766c6a5 100644
+--- a/server/src/main.cpp
++++ b/server/src/main.cpp
+@@ -23,7 +23,7 @@
+ 
+ #include "rapidjson/document.h"
+ #include "rapidjson/reader.h"
+-#include "rapidjson/filestream.h"
++#include "rapidjson/filereadstream.h"
+ #include "fcserver.h"
+ #include "version.h"
+ #include <cstdio>
+@@ -69,7 +69,8 @@ int main(int argc, char **argv)
+             return 2;
+         }
+ 
+-        rapidjson::FileStream istr(configFile);
++        char readBuffer[65536];
++        rapidjson::FileReadStream istr(configFile, readBuffer, sizeof readBuffer);
+         config.ParseStream<0>(istr);
+ 
+     } else if (argc == 1) {
+@@ -78,7 +79,8 @@ int main(int argc, char **argv)
+         FILE *configFile = fopen(kSystemConfigPath, "r");
+         if (configFile) {
+             std::clog << "Using system config at " << kSystemConfigPath << "\n";
+-            rapidjson::FileStream istr(configFile);
++            char readBuffer[65536];
++        rapidjson::FileReadStream istr(configFile, readBuffer, sizeof readBuffer);
+             config.ParseStream<0>(istr);
+ 
+         } else {
+diff --git a/server/src/spidevice.cpp b/server/src/spidevice.cpp
+index 83f3f78..a0a9143 100644
+--- a/server/src/spidevice.cpp
++++ b/server/src/spidevice.cpp
+@@ -123,7 +123,7 @@ void SPIDevice::writeMessage(Document &msg)
+ 
+ void SPIDevice::describe(rapidjson::Value &object, Allocator &alloc)
+ {
+-    object.AddMember("type", mTypeString, alloc);
++    object.AddMember("type", rapidjson::StringRef(mTypeString), alloc);
+ 
+     object.AddMember("port", mPort, alloc);
+ 
+diff --git a/server/src/tcpnetserver.cpp b/server/src/tcpnetserver.cpp
+index 6d89aba..cb6ecf8 100644
+--- a/server/src/tcpnetserver.cpp
++++ b/server/src/tcpnetserver.cpp
+@@ -536,7 +536,7 @@ void TcpNetServer::jsonBufferPrepare(jsonBuffer_t &buffer, rapidjson::Value &val
+ int TcpNetServer::jsonBufferSend(jsonBuffer_t &buffer, libwebsocket *wsi)
+ {
+     const char *string = buffer.GetString() + LWS_SEND_BUFFER_PRE_PADDING;
+-    size_t len = buffer.Size() - LWS_SEND_BUFFER_PRE_PADDING - LWS_SEND_BUFFER_POST_PADDING;
++    size_t len = buffer.GetSize() - LWS_SEND_BUFFER_PRE_PADDING - LWS_SEND_BUFFER_POST_PADDING;
+     return libwebsocket_write(wsi, (unsigned char *) string, len, LWS_WRITE_TEXT);
+ }
+ 
+diff --git a/server/src/usbdevice.cpp b/server/src/usbdevice.cpp
+index 7dc01ba..d65b814 100644
+--- a/server/src/usbdevice.cpp
++++ b/server/src/usbdevice.cpp
+@@ -108,9 +108,9 @@ void USBDevice::writeMessage(Document &msg)
+ 
+ void USBDevice::describe(rapidjson::Value &object, Allocator &alloc)
+ {
+-    object.AddMember("type", mTypeString, alloc);
++    object.AddMember("type", rapidjson::StringRef(mTypeString), alloc);
+     if (mSerialString) {
+-        object.AddMember("serial", mSerialString, alloc);
++        object.AddMember("serial", rapidjson::StringRef(mSerialString), alloc);
+     }
+ 
+     /*

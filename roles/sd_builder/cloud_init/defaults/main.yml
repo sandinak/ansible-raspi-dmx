@@ -1,0 +1,11 @@
+---
+# where downloaded fcserver binaries are kept
+fadecandy_binary_cache: "{{ lookup('env', 'HOME') }}/Documents/Images"
+# prebuilt fcserver-arm64 / fcserver-armhf, published by .github/workflows/fcserver.yml
+fadecandy_release_url: https://github.com/sandinak/ansible-raspi-dmx/releases/download/fcserver
+
+# Debian architecture of the image being burned
+_sd_dpkg_arch: "{{ 'arm64' if 'arm64' in (sd_image_path | default(raspios_image_url | default('arm64'))) else 'armhf' }}"
+
+raspi_eth_route_metric: 100
+raspi_wifi_route_metric: 600

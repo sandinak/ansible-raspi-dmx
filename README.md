@@ -4,7 +4,8 @@ Ansible Playbooks to build out Raspi config for DMX stuff
 - requires sshpass to get to the raspi unless you preconfigure with an ssh key.
 
 ## Notes
-- Right now this requires a Mac environment for the build tool.  
+- Right now this requires a Mac environment for the SD card builder.
+- Targets Raspberry Pi OS Trixie (November 2025 images) and newer, with a current Ansible.
 
 ## Operation
 1. Need a base installation of Python and virtualenv ( ''' brew install python pyenv-virtualenv ''' )
@@ -27,6 +28,63 @@ ansible-playbook playbooks/build/steps.yml
 ansible-playbook playbooks/build/sceptre.yml
 ansible-playbook playbooks/build/dmx_followspot.yml
 ```
+
+## Building SD cards
+The SD builder downloads the latest Raspberry Pi OS Lite, burns it to the SD
+card in your Mac's reader and writes cloud-init files to the boot partition,
+so the Pi boots with the `pi` user, your SSH key, SSH turned on and wifi set
+up. Current Raspberry Pi OS has no default `pi`/`raspberry` login and ignores
+the old `ssh` and `wpa_supplicant.conf` boot files, so this replaces them.
+
+Needs `xz` (`brew install xz`) and an SSH key in `~/.ssh/id_ed25519.pub` or
+`~/.ssh/id_rsa.pub`. Insert one card, then:
+```
+. sourceme show
+ansible-playbook playbooks/sd_builder.yml -K -e sd_host=cs-2
+```
+Run it again for each card. Useful options (`-e name=value`):
+- `sd_host`: a step or fixture name from the inventory (e.g. `cs-2`, `sceptre-1`).
+  The card boots with that hostname and the host's `ipaddress` as a static
+  address on eth0 and its `wifi_ipaddress` on wifi (gateway: first address of
+  `env_network`, or `env_gateway`), so it is reachable where the inventory
+  expects it. Wifi addresses mirror the wired ones 128 higher (wired
+  172.18.1.70, wifi 172.18.1.198; see `inventory/global/group_vars/all/addressing.yml`).
+  Wired is preferred (route metric 100) and wifi takes over when the cable is
+  out (metric 600); there is no bond. Hosts with `fcserver_config` (steps) also
+  get the Fadecandy server installed, configured and started on first boot.
+- `sd_hostname`: just a hostname, for a Pi that isn't in the inventory (DHCP)
+- `sd_disk`: the disk to burn, e.g. `disk4`, when more than one external disk is attached
+- `sd_image_path`: burn an image you already have instead of downloading
+- `raspios_image_url`: defaults to the 64-bit Lite image (Pi 3, 4, 5, Zero 2 W).
+  Use `https://downloads.raspberrypi.com/raspios_lite_armhf_latest` for older Pis.
+
+Downloads are kept in `~/Documents/Images`. Wifi comes from `wifi_ssid`,
+`wifi_password` and `wifi_country_code` in the inventory, and the login
+password from `default_password_encrypted` (key-only login if unset).
+
+Once the Pis are on the network, provision them:
+```
+ansible-playbook playbooks/build/raspi.yml -l cs-2
+ansible-playbook playbooks/build/steps.yml -l cs-2
+```
+`raspi.yml` turns off cloud-init after first boot. Networking stays with
+NetworkManager as set up on the card.
+
+### Fadecandy on the card
+The SD builder copies a prebuilt fcserver onto step cards, with its config
+and service, and the Pi installs and starts it on first boot with no
+internet needed. The binaries (`fcserver-arm64`, `fcserver-armhf`) are built
+on Debian Trixie by `.github/workflows/fcserver.yml` and published on this
+repo's [`fcserver` release](https://github.com/sandinak/ansible-raspi-dmx/releases/tag/fcserver);
+the builder downloads them to `~/Documents/Images` once and reuses them.
+`steps.yml` installs the same binary on Pis set up any other way.
+
+`bin/build_fcserver.sh` does the build. Upstream `scanlime/fadecandy` and
+the repos its submodules pointed at are gone from GitHub, so it builds
+`sandinak/fadecandy` with libusb, libwebsockets and rapidjson from their
+official upstreams, plus a small patch for the newer rapidjson API
+(`files/fadecandy/rapidjson-1.1.patch`). Re-run the workflow from the Actions
+tab to rebuild.
 
 ## Checks
 Every pull request runs ```ansible-playbook --syntax-check``` on all playbooks

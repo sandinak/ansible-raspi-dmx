@@ -19,7 +19,7 @@
   pip:
     name: "{{ pip_packages }}"
     state: present
-  when: pip_packages is defined
+  when: pip_packages | default([]) | length > 0
  
 #- name: run firmware updates
 #  become: yes
@@ -36,7 +36,7 @@
 - name: add default lines to config.txt
   become: yes
   lineinfile:
-    path: /boot/config.txt
+    path: "{{ raspi_config_txt }}"
     regexp: "{{ item }}"
     line: "{{ item }}"
   with_items: "{{ global.config_txt|default([]) + config_txt }}"

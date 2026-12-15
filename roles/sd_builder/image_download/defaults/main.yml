@@ -1,0 +1,11 @@
+---
+# "latest" link published by Raspberry Pi; it redirects to the current
+# release. arm64 runs on Pi 3, 4, 5, Zero 2 W. For a Pi 1/2/Zero (W) use
+#   https://downloads.raspberrypi.com/raspios_lite_armhf_latest
+raspios_image_url: https://downloads.raspberrypi.com/raspios_lite_arm64_latest
+
+# where downloaded and unpacked images are kept
+raspios_image_dir: "{{ lookup('env', 'HOME') }}/Documents/Images"
+
+# set sd_image_path (-e sd_image_path=/path/to/x.img) to skip the download
+# and burn an image you already have.

@@ -1,0 +1,17 @@
+---
+- name: set ARP sysctls for eth0 + wlan0 on one subnet
+  become: yes
+  ansible.posix.sysctl:
+    name: "{{ item.key }}"
+    value: "{{ item.value }}"
+    sysctl_file: /etc/sysctl.d/90-raspi-dmx-multihome.conf
+    reload: yes
+  loop: "{{ raspi_multihome_sysctl | dict2items }}"
+
+- name: NetworkManager runs the interfaces
+  become: yes
+  systemd:
+    name: NetworkManager
+    enabled: true
+    state: started
+...

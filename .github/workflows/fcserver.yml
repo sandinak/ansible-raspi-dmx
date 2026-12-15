@@ -1,0 +1,96 @@
+name: fcserver
+
+# Builds the Fadecandy server (fcserver) with bin/build_fcserver.sh for
+# Raspberry Pi OS on Debian Trixie, 64-bit (arm64) and 32-bit (armhf). Pushes to master publish the
+# binaries on the "fcserver" release, where the SD builder downloads them
+# so new cards come up with fcserver without internet on the Pi.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - .github/workflows/fcserver.yml
+      - bin/build_fcserver.sh
+      - files/fadecandy/**
+  pull_request:
+    paths:
+      - .github/workflows/fcserver.yml
+      - bin/build_fcserver.sh
+      - files/fadecandy/**
+
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+            platform: linux/arm64
+          - arch: armhf
+            runner: ubuntu-24.04
+            platform: linux/arm/v7
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - name: set up qemu
+        if: matrix.arch == 'armhf'
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm
+
+      - uses: actions/checkout@v4
+
+      - name: build fcserver in debian:trixie (${{ matrix.platform }})
+        run: |
+          docker run --rm --platform ${{ matrix.platform }} \
+            -v "$PWD:/repo" -w /repo \
+            debian:trixie sh -euxc '
+              apt-get update -qq
+              apt-get install -y -qq --no-install-recommends \
+                build-essential git ca-certificates python-is-python3 file >/dev/null
+              git config --global --add safe.directory "*"
+              bin/build_fcserver.sh out/fcserver-$(dpkg --print-architecture)
+              file out/fcserver-*
+              cp out/fcserver-*.source out/fadecandy-commit.txt
+            '
+          ls -l out
+          test -f out/fcserver-${{ matrix.arch }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fcserver-${{ matrix.arch }}
+          path: out/fcserver-${{ matrix.arch }}
+
+      - uses: actions/upload-artifact@v4
+        if: matrix.arch == 'arm64'
+        with:
+          name: fadecandy-commit
+          path: out/fadecandy-commit.txt
+
+  release:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+
+      - name: publish to the fcserver release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          ls -l out
+          notes="fcserver built from $FADECANDY_REPO @ $(cat out/fadecandy-commit.txt) on Debian Trixie by ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          if ! gh release view fcserver >/dev/null 2>&1; then
+            gh release create fcserver --title "fcserver (Fadecandy server) for Raspberry Pi OS" --notes "$notes" --latest=false
+          else
+            gh release edit fcserver --notes "$notes"
+          fi
+          gh release upload fcserver out/fcserver-arm64 out/fcserver-armhf --clobber

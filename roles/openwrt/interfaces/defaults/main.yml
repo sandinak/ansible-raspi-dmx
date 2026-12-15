@@ -4,9 +4,9 @@ network_interfaces:
      - key: proto
        value: static
      - key: ipaddr
-       value: "{{ subnet | ipaddr(1) | ipaddr('address')}}"
+       value: "{{ subnet | ansible.utils.ipaddr(1) | ansible.utils.ipaddr('address')}}"
      - key: netmask
-       value: "{{ subnet | ipaddr('netmask') }}"
+       value: "{{ subnet | ansible.utils.ipaddr('netmask') }}"
      - key: type
        value: bridge
      - key: ip6assign
@@ -16,9 +16,9 @@ network_interfaces:
 #     - key: proto
 #       value: static
 #     - key: ipaddr
-#       value: "{{ wifi_subnet | ipaddr(1) | ipaddr('address')}}"
+#       value: "{{ wifi_subnet | ansible.utils.ipaddr(1) | ansible.utils.ipaddr('address')}}"
 #     - key: netmask
-#       value: "{{ wifi_subnet | ipaddr('netmask') }}"
+#       value: "{{ wifi_subnet | ansible.utils.ipaddr('netmask') }}"
 #     - key: type
 #       value: bridge
 #     - key: ip6assign

@@ -1,0 +1,63 @@
+#cloud-config
+# written by ansible-raspi-dmx sd_builder
+{% if _sd_hostname | length > 0 %}
+hostname: {{ _sd_hostname }}
+manage_etc_hosts: true
+{% endif %}
+{% if raspi_timezone is defined %}
+timezone: {{ raspi_timezone }}
+{% endif %}
+
+users:
+  - name: {{ raspi_user }}
+    groups: users,adm,dialout,audio,netdev,video,plugdev,cdrom,games,input,gpio,spi,i2c,render,sudo
+    shell: /bin/bash
+    sudo: ALL=(ALL) NOPASSWD:ALL
+{% if default_password_encrypted is defined %}
+    lock_passwd: false
+    passwd: {{ default_password_encrypted | to_json }}
+{% else %}
+    lock_passwd: true
+{% endif %}
+    ssh_authorized_keys:
+      - {{ raspi_ssh_pubkey | to_json }}
+
+enable_ssh: true
+ssh_pwauth: {{ (default_password_encrypted is defined) | lower }}
+{% set _fc = _sd_fcserver_config | default(none) %}
+{% if _sd_address is defined or _fc is not none %}
+
+write_files:
+{% if _sd_address is defined %}
+  # eth0 and wlan0 are on the same subnet: answer ARP only on the
+  # interface that owns the address
+  - path: /etc/sysctl.d/90-raspi-dmx-multihome.conf
+    permissions: "0644"
+    content: |
+      net.ipv4.conf.all.arp_ignore = 1
+      net.ipv4.conf.all.arp_announce = 2
+{% endif %}
+{% if _fc is not none %}
+  - path: /usr/local/etc/fcserver.json
+    permissions: "0644"
+    content: {{ (_fc | to_nice_json ~ '\n') | to_json }}
+  - path: /etc/systemd/system/fcserver.service
+    permissions: "0644"
+    content: {{ lookup('file', role_path ~ '/../../fadecandy/files/etc/systemd/system/fcserver.service') | to_json }}
+{% endif %}
+{% endif %}
+{% if _fc is not none %}
+
+# Fadecandy: install the fcserver the SD builder copied to the boot
+# partition and start it. Output goes to /var/log/cloud-init-output.log.
+runcmd:
+  - - sh
+    - -c
+    - |
+      systemctl daemon-reload
+      systemctl enable fcserver
+      if [ -f /boot/firmware/fcserver ]; then
+        install -m 0755 /boot/firmware/fcserver /usr/local/bin/fcserver
+        systemctl start fcserver
+      fi
+{% endif %}

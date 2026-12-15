@@ -1,60 +1,45 @@
 ---
-- name: install packages
-  apt:
-    name: git
- 
-- name: check install
-  block: 
-    - name: test for existance of {{ fadecandy.bin }}
-      stat:
-        path: "{{ fadecandy.bin }}"
-      register: _fc_repo
-      failed_when: _fc_repo.stat.exists == False
-  rescue:
-    - name: "git clone {{fadecandy.git_repo}}"
-      git:
-        repo: "{{fadecandy.git_repo}}"
-        dest: "{{fadecandy.working_dir}}"
-        force: true
+- name: get the OS architecture (arm64 / armhf)
+  command: dpkg --print-architecture
+  register: _dpkg_arch
+  changed_when: false
+  check_mode: no
 
-    - name: build fcserver
-      shell:
-        make submodules all
-      args:
-        chdir: "{{fadecandy.working_dir}}/server"
-        creates: "{{fadecandy.working_dir}}/server/fcserver"
-
-    - name: install server in /usr/local/bin
-      become: yes
-      copy: 
-        remote_src: yes
-        src: "{{fadecandy.working_dir}}/server/fcserver"
-        dest: /usr/local/bin/fcserver
-        mode: 0755
-        owner: root
-        group: root
-
-- name: create startup config /etc/systemd/system/fcserver.service
+# The SD builder normally puts fcserver on the card already; this covers
+# Pis set up any other way. The binary comes from this repo's "fcserver"
+# release (see bin/build_fcserver.sh).
+- name: install fcserver-{{ _dpkg_arch.stdout }} in {{ fadecandy.bin }}
   become: yes
-  copy: 
-    src: etc/systemd/system/fcserver.service
-    dest: /etc/systemd/system/fcserver.service
-    mode: 0644
+  get_url:
+    url: "{{ fadecandy_release_url }}/fcserver-{{ _dpkg_arch.stdout }}"
+    dest: "{{ fadecandy.bin }}"
+    mode: "0755"
     owner: root
     group: root
-  register: _startup_config
-
-- name: create config file /usr/local/etc/fcserver.json
-  become: yes
-  template: 
-    src: fcserver.json.j2
-    dest: /usr/local/etc/fcserver.json
+    force: false
   notify: restart fcserver
 
-- name: enable service
+- name: write {{ fadecandy.config }}
   become: yes
-  service: 
-    name: fcserver.service
-    state: started 
-    enabled: yes
+  copy:
+    content: "{{ fcserver_config | to_nice_json }}\n"
+    dest: "{{ fadecandy.config }}"
+    mode: "0644"
+  when: fcserver_config is defined
+  notify: restart fcserver
 
+- name: install fcserver.service
+  become: yes
+  copy:
+    src: etc/systemd/system/fcserver.service
+    dest: /etc/systemd/system/fcserver.service
+    mode: "0644"
+  notify: restart fcserver
+
+- name: enable fcserver
+  become: yes
+  systemd:
+    name: fcserver
+    enabled: true
+    daemon_reload: true
+...

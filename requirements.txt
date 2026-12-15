@@ -1,11 +1,9 @@
-ansible
+ansible>=10  # full package: includes community.general (e.g. community.general.say)
 asn1crypto
 bcrypt
 cffi
 cryptography
-enum34
 idna
-ipaddress
 Jinja2
 MarkupSafe
 paramiko
