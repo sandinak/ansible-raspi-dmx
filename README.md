@@ -71,18 +71,20 @@ ansible-playbook playbooks/build/steps.yml -l cs-2
 NetworkManager as set up on the card.
 
 ### Fadecandy on the card
-The SD builder copies a prebuilt fcserver onto step cards, and the Pi
-installs it on first boot with no internet needed. The binaries
-(`fcserver-arm64`, `fcserver-armhf`) are built on Debian Trixie by
-`.github/workflows/fcserver.yml` and published on this repo's
-[`fcserver` release](https://github.com/sandinak/ansible-raspi-dmx/releases/tag/fcserver);
-re-run that workflow from the Actions tab to rebuild. The builder downloads
-them to `~/Documents/Images` once and reuses them. `steps.yml` also saves the
-fcserver it finds on a Pi there.
+The SD builder copies a prebuilt fcserver onto step cards, with its config
+and service, and the Pi installs and starts it on first boot with no
+internet needed. The binaries (`fcserver-arm64`, `fcserver-armhf`) are built
+on Debian Trixie by `.github/workflows/fcserver.yml` and published on this
+repo's [`fcserver` release](https://github.com/sandinak/ansible-raspi-dmx/releases/tag/fcserver);
+the builder downloads them to `~/Documents/Images` once and reuses them.
+`steps.yml` installs the same binary on Pis set up any other way.
 
-If no binary is available, the Pi clones and builds fcserver from GitHub on
-first boot instead, so it needs internet then; check
-`/var/log/cloud-init-output.log` on the Pi if fcserver isn't running.
+`bin/build_fcserver.sh` does the build. Upstream `scanlime/fadecandy` and
+the repos its submodules pointed at are gone from GitHub, so it builds
+`sandinak/fadecandy` with libusb, libwebsockets and rapidjson from their
+official upstreams, plus a small patch for the newer rapidjson
+(`files/fadecandy/rapidjson-1.1.patch`). Re-run the workflow from the Actions
+tab to rebuild.
 
 ## Checks
 Every pull request runs ```ansible-playbook --syntax-check``` on all playbooks
