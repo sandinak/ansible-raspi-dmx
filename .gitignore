@@ -2,3 +2,8 @@ venv/
 .project
 .pydevproject
 .DS_Store
+
+# editor swap files and python bytecode
+*.swp
+*.pyc
+__pycache__/

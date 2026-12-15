@@ -9,7 +9,9 @@
     - role: ansible/hw2inventory
       delegate_to: localhost
 
-    - meta: reload_inventory
+  post_tasks:
+    - name: reload inventory so the new hardware facts are used
+      meta: refresh_inventory
 
 - import_playbook: addressing.yml
 ...

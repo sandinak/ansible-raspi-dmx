@@ -48,8 +48,6 @@
     - name: update cache with update
       become: yes 
       shell: apt-get update --allow-releaseinfo-change
-      args:
-        warn: no
   roles:
     - zsh
     - fortune

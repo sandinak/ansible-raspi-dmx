@@ -10,12 +10,12 @@ show:
 # groups
 props:
   children: 
-    scepters: 
+    sceptres:
     steps:
 
 raspi:
   children:
-    scepters:
+    sceptres:
     steps:
 
 sceptres:

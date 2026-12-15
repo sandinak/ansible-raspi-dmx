@@ -11,6 +11,4 @@
   lineinfile:
     path: /etc/rc.local
     before: exit 0
-    line: ( nohup /home/pi/pxtest.py -u {{ola_universe_id}} -p {{led_count}} & ) 
-  
-- name: start the 
+    line: ( nohup /home/pi/pxdriver.py -u {{ pxdriver_oid }} -p {{ pxdriver_led_count }} & )

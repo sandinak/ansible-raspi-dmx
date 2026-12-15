@@ -10,12 +10,31 @@ Ansible Playbooks to build out Raspi config for DMX stuff
 1. Need a base installation of Python and virtualenv ( ''' brew install python pyenv-virtualenv ''' )
 2. clone this repo into a directory ```git clone https://github.com/sandinak/ansible-raspi-dmx```
 3. ```cd ansible-raspi-dmx```
-4. Run ```. sourceme```, this will run ```make``` to build out the virtual env
-and setup your environment.
-5. Edit the inventory ```raspi``` file to match your hosting setup
+4. Run ```. sourceme <inventory>``` (for example ```. sourceme show```). This
+runs ```make``` to build the virtualenv the first time, activates it, points
+```ANSIBLE_INVENTORY``` at ```inventory/global``` plus ```inventory/<inventory>```,
+and sets up the vault password lookup through pass(1). With no argument it uses
+the ```home``` inventory.
+5. Edit ```inventory/<inventory>/<inventory>.yml``` to match your hosting setup
 6. use ansible-playbook to configure your host(s)
 ```
-ansible-playbook playbooks/build/dmx_controllers.yml
+# everything: base raspi config, step controllers and the followspot
+ansible-playbook playbooks/build/all.yml
+
+# or one piece at a time
+ansible-playbook playbooks/build/raspi.yml
+ansible-playbook playbooks/build/steps.yml
+ansible-playbook playbooks/build/sceptre.yml
+ansible-playbook playbooks/build/dmx_followspot.yml
+```
+
+## Checks
+Every pull request runs ```ansible-playbook --syntax-check``` on all playbooks
+against the ```home``` and ```show``` inventories (see
+```.github/workflows/syntax-check.yml```). To run the same check locally:
+```
+ANSIBLE_INVENTORY=inventory/global,inventory/show \
+  ansible-playbook --syntax-check playbooks/build/all.yml
 ```
 
 ## Configuration
