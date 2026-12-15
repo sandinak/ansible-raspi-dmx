@@ -1,0 +1,19 @@
+---
+- name: reload udev rules
+  become: yes
+  command: udevadm control --reload-rules
+  changed_when: true
+
+- name: restart ir-artnet
+  become: yes
+  systemd:
+    name: ir-artnet
+    state: restarted
+    daemon_reload: true
+
+- name: reboot for gpio-ir-tx
+  become: yes
+  reboot:
+    reboot_timeout: 300
+  when: ir_artnet_allow_reboot | bool
+...

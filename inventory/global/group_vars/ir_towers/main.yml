@@ -1,0 +1,12 @@
+---
+# Art-Net IR blaster towers (role ir_artnet_tower). Per-tower
+# ir_artnet_universe goes in the inventory with the host.
+
+ir_artnet_gpio_pin: 18
+
+# config.txt lines for these Pis. The base raspi role applies them, and the
+# SD builder writes them to the card for -e sd_host=<tower>, so /dev/lirc0 is
+# there on first boot and no extra reboot is needed.
+config_txt:
+  - "dtoverlay=gpio-ir-tx,gpio_pin={{ ir_artnet_gpio_pin }}"
+...

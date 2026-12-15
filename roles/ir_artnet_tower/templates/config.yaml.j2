@@ -1,0 +1,18 @@
+# MANAGED BY ANSIBLE (ansible-raspi-dmx, role ir_artnet_tower) -- edit the
+# inventory (ir_artnet_*), not this file.
+{{ {
+  'artnet': {
+    'universe': ir_artnet_universe | int,
+    'bind_ip': '0.0.0.0',
+    'short_name': ir_artnet_short_name,
+    'long_name': ir_artnet_long_name,
+  },
+  'transmitter': {
+    'backend': ir_artnet_transmit_backend,
+    'lirc_device': ir_artnet_lirc_device,
+    'gpio_pin': ir_artnet_gpio_pin | int,
+    'min_gap_ms': ir_artnet_min_gap_ms | int,
+  },
+  'ir_files': ir_artnet_ir_files,
+  'channels': ir_artnet_channels,
+} | to_nice_yaml(indent=2, sort_keys=false) }}

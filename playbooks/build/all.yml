@@ -7,6 +7,9 @@
 # configure steps 
 - import_playbook: steps.yml
 
+# IR blaster towers
+- import_playbook: ir_towers.yml
+
 # followspot
 - import_playbook: dmx_followspot.yml
 

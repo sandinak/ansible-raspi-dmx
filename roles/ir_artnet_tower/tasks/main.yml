@@ -1,0 +1,289 @@
+---
+# Deploy the Art-Net IR blaster daemon to a tower Pi.
+
+# --- checks on the machine running Ansible, before touching the tower ------
+- name: check the ir-artnet-controller submodule is checked out
+  delegate_to: localhost
+  become: no
+  stat:
+    path: "{{ ir_artnet_src }}/ir_artnet/__main__.py"
+  register: _ir_artnet_src
+  failed_when: not _ir_artnet_src.stat.exists
+
+- name: check {{ inventory_hostname }} has an Art-Net universe
+  assert:
+    that: ir_artnet_universe is defined
+    fail_msg: set ir_artnet_universe for {{ inventory_hostname }} in the inventory
+
+# runs in --check too: it only touches a scratch dir on this machine
+- name: validate the cue map locally
+  delegate_to: localhost
+  become: no
+  check_mode: false
+  block:
+    - name: make a scratch dir for the rendered config
+      tempfile:
+        state: directory
+        suffix: .ir-artnet
+      register: _ir_artnet_tmp
+      changed_when: false
+
+    # ir_files paths are relative to the config file, as on the tower
+    - name: link the IR code libraries next to it
+      file:
+        src: "{{ ir_artnet_src | realpath }}/remotes"
+        dest: "{{ _ir_artnet_tmp.path }}/remotes"
+        state: link
+      changed_when: false
+
+    - name: render the config for {{ inventory_hostname }}
+      template:
+        src: config.yaml.j2
+        dest: "{{ _ir_artnet_tmp.path }}/config.yaml"
+        mode: "0644"
+      changed_when: false
+
+    # Loads the config with the daemon's own Controller (dry mode, no IR):
+    # an unknown mode or a command that isn't in the .ir files fails here
+    # instead of on the tower at load-in.
+    - name: load it with the daemon
+      command:
+        argv:
+          - "{{ ansible_playbook_python }}"
+          - -m
+          - ir_artnet
+          - --config
+          - "{{ _ir_artnet_tmp.path }}/config.yaml"
+          - --list
+      environment:
+        PYTHONPATH: "{{ ir_artnet_src | realpath }}"
+      changed_when: false
+      register: _ir_artnet_list
+
+    - name: commands {{ inventory_hostname }} can fire
+      debug:
+        var: _ir_artnet_list.stdout_lines
+  always:
+    - name: remove the scratch dir
+      file:
+        path: "{{ _ir_artnet_tmp.path }}"
+        state: absent
+      check_mode: false
+      changed_when: false
+      when: _ir_artnet_tmp.path is defined
+
+# --- QLC+ fixture definition for the desk ---------------------------------
+- name: describe the cue map as a QLC+ fixture
+  set_fact:
+    _ir_artnet_qlc:
+      model: "{{ ir_artnet_qlc_model }}"
+      channels: "{{ ir_artnet_channels | ir_artnet_qlc_channels }}"
+
+- name: write the QLC+ fixture definition
+  delegate_to: localhost
+  become: no
+  run_once: true
+  block:
+    - name: towers sharing a fixture model must share a cue map
+      assert:
+        that: >-
+          hostvars[item]._ir_artnet_qlc.channels ==
+          (ansible_play_hosts | map('extract', hostvars, '_ir_artnet_qlc')
+           | selectattr('model', 'equalto', hostvars[item]._ir_artnet_qlc.model)
+           | first).channels
+        fail_msg: >-
+          {{ item }} has a different cue map from another tower using QLC+
+          model "{{ hostvars[item]._ir_artnet_qlc.model }}"; give it its own
+          ir_artnet_qlc_model.
+        quiet: true
+      loop: "{{ ansible_play_hosts }}"
+
+    - name: check for the QLC+ fixtures folder
+      stat:
+        path: "{{ ir_artnet_qlc_fixture_dir }}"
+      register: _qlc_dir
+
+    - name: QLC+ fixtures folder not found
+      debug:
+        msg: >-
+          {{ ir_artnet_qlc_fixture_dir }} doesn't exist, so the QLC+ fixture
+          definition wasn't written. Set ir_artnet_qlc_fixture_dir to write it.
+      when: not _qlc_dir.stat.exists
+
+    - name: write {{ ir_artnet_qlc_manufacturer }} {{ item.model }} to QLC+
+      template:
+        src: fixture.qxf.j2
+        dest: >-
+          {{ ir_artnet_qlc_fixture_dir }}/{{ (ir_artnet_qlc_manufacturer ~ '-' ~ item.model) | replace(' ', '-') }}.qxf
+        mode: "0644"
+      vars:
+        _qlc_model: "{{ item.model }}"
+        _qlc_channels: "{{ item.channels }}"
+      loop: >-
+        {{ ansible_play_hosts | map('extract', hostvars, '_ir_artnet_qlc')
+           | unique(attribute='model') }}
+      loop_control:
+        label: "{{ item.model }}"
+      when: _qlc_dir.stat.exists
+
+# --- the tower -------------------------------------------------------------
+- name: install system packages
+  become: yes
+  apt:
+    name:
+      - v4l-utils           # ir-ctl
+      - python3-venv
+      - python3-pip
+      - python3-gpiozero    # status LEDs; apt only
+      - acl                 # lets Ansible become the unprivileged service user
+    state: present
+    update_cache: yes
+    cache_valid_time: 3600
+
+- name: install pigpio (pigpio backend only)
+  become: yes
+  apt:
+    name: [pigpio, python3-pigpio]
+    state: present
+  when: ir_artnet_transmit_backend == 'pigpio'
+
+- name: create {{ ir_artnet_dir }}
+  become: yes
+  file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ ir_artnet_user }}"
+    mode: "0755"
+  loop:
+    - "{{ ir_artnet_dir }}"
+    - "{{ ir_artnet_dir }}/ir_artnet"
+
+# pip resolves `requirements` on the target, so ship the file first
+- name: deploy requirements.txt
+  become: yes
+  copy:
+    src: "{{ ir_artnet_src }}/requirements.txt"
+    dest: "{{ ir_artnet_dir }}/requirements.txt"
+    owner: "{{ ir_artnet_user }}"
+    mode: "0644"
+
+- name: build the venv
+  become: yes
+  become_user: "{{ ir_artnet_user }}"
+  pip:
+    requirements: "{{ ir_artnet_dir }}/requirements.txt"
+    virtualenv: "{{ ir_artnet_venv }}"
+    virtualenv_command: python3 -m venv --system-site-packages
+  notify: restart ir-artnet
+
+# sources only: a directory copy would also push the local __pycache__
+- name: deploy the ir_artnet package
+  become: yes
+  copy:
+    src: "{{ item }}"
+    dest: "{{ ir_artnet_dir }}/ir_artnet/"
+    owner: "{{ ir_artnet_user }}"
+    mode: "0644"
+  with_fileglob:
+    - "{{ ir_artnet_src }}/ir_artnet/*.py"
+  notify: restart ir-artnet
+
+- name: remove any stale bytecode cache
+  become: yes
+  file:
+    path: "{{ ir_artnet_dir }}/ir_artnet/__pycache__"
+    state: absent
+
+- name: deploy the IR code libraries
+  become: yes
+  copy:
+    src: "{{ ir_artnet_src }}/remotes/"
+    dest: "{{ ir_artnet_dir }}/remotes/"
+    owner: "{{ ir_artnet_user }}"
+    mode: "0644"
+    directory_mode: "0755"
+  notify: restart ir-artnet
+
+- name: template the config
+  become: yes
+  template:
+    src: config.yaml.j2
+    dest: "{{ ir_artnet_dir }}/config.yaml"
+    owner: "{{ ir_artnet_user }}"
+    mode: "0644"
+  notify: restart ir-artnet
+
+# Same line the SD builder writes for an ir_towers host (config_txt in
+# group_vars/ir_towers), so a card built with -e sd_host=... reports no change.
+- name: enable the gpio-ir-tx overlay
+  become: yes
+  lineinfile:
+    path: "{{ ir_artnet_boot_config }}"
+    regexp: '^dtoverlay=gpio-ir-tx'
+    line: "dtoverlay=gpio-ir-tx,gpio_pin={{ ir_artnet_gpio_pin }}"
+  when: ir_artnet_transmit_backend == 'ir-ctl'
+  register: _ir_overlay
+  notify: reboot for gpio-ir-tx
+
+# the service runs unprivileged and must be able to open /dev/lirc0
+- name: add {{ ir_artnet_user }} to the video group
+  become: yes
+  user:
+    name: "{{ ir_artnet_user }}"
+    groups: video
+    append: yes
+  when: ir_artnet_transmit_backend == 'ir-ctl'
+
+- name: pin LIRC device ownership to root:video 0660
+  become: yes
+  copy:
+    dest: /etc/udev/rules.d/99-ir-artnet-lirc.rules
+    content: |
+      # MANAGED BY ANSIBLE (ansible-raspi-dmx, role ir_artnet_tower)
+      SUBSYSTEM=="lirc", GROUP="video", MODE="0660"
+    mode: "0644"
+  when: ir_artnet_transmit_backend == 'ir-ctl'
+  notify: reload udev rules
+
+- name: enable pigpiod (pigpio backend only)
+  become: yes
+  systemd:
+    name: pigpiod
+    enabled: yes
+    state: started
+  when: ir_artnet_transmit_backend == 'pigpio'
+
+- name: install the ir-artnet unit
+  become: yes
+  template:
+    src: ir-artnet.service.j2
+    dest: /etc/systemd/system/ir-artnet.service
+    mode: "0644"
+  notify: restart ir-artnet
+
+- name: check the tower's venv loads the deployed config
+  become: yes
+  become_user: "{{ ir_artnet_user }}"
+  command:
+    cmd: "{{ ir_artnet_python }} -m ir_artnet --config {{ ir_artnet_dir }}/config.yaml --list"
+    chdir: "{{ ir_artnet_dir }}"
+  changed_when: false
+
+- name: enable and start ir-artnet
+  become: yes
+  systemd:
+    name: ir-artnet
+    enabled: yes
+    state: started
+    daemon_reload: yes
+
+- name: reboot still needed for {{ ir_artnet_lirc_device }}
+  debug:
+    msg: >-
+      The gpio-ir-tx overlay was written but ir_artnet_allow_reboot is false.
+      Reboot {{ inventory_hostname }} so {{ ir_artnet_lirc_device }} appears
+      (or re-run with -e ir_artnet_allow_reboot=true).
+  when:
+    - _ir_overlay is changed
+    - not (ir_artnet_allow_reboot | bool)
+...

@@ -1,0 +1,3 @@
+[submodule "external/ir-artnet-controller"]
+	path = external/ir-artnet-controller
+	url = ../ir-artnet-controller.git
