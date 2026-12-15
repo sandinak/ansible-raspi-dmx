@@ -1,8 +1,13 @@
 ---
 fadecandy:
   bin: /usr/local/bin/fcserver
-  git_repo: "https://github.com/scanlime/fadecandy"
-  working_dir: /home/pi/fadecandy
+  config: /usr/local/etc/fcserver.json
+  git_repo: https://github.com/scanlime/fadecandy
+  working_dir: /usr/local/src/fadecandy
 
 fcserver_port: 7890
 fcserver_ip: 'null'
+
+# Built fcserver binaries are copied back here, one per CPU architecture,
+# so the SD builder can put them on new cards (no internet needed there).
+fadecandy_binary_cache: "{{ lookup('env', 'HOME') }}/Documents/Images"

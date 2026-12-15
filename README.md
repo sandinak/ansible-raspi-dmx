@@ -45,12 +45,15 @@ ansible-playbook playbooks/sd_builder.yml -K -e sd_host=cs-2
 ```
 Run it again for each card. Useful options (`-e name=value`):
 - `sd_host`: a step or fixture name from the inventory (e.g. `cs-2`, `sceptre-1`,
-  `at1-ir`). The card boots with that hostname and the host's `ipaddress` as a
-  static address on wifi (gateway: first address of `env_network`, or
-  `env_gateway`), so it is reachable where the inventory expects it. The host's
-  `config_txt` lines (plus `global.config_txt`) are added to the card's
-  `config.txt`, so overlays such as the IR towers' `gpio-ir-tx` are live on
-  first boot.
+  `at1-ir`). The card boots with that hostname and the host's `ipaddress` as a static
+  address on both eth0 and wifi (gateway: first address of `env_network`, or
+  `env_gateway`), so it is reachable where the inventory expects it. Wired is
+  preferred (route metric 100) and wifi takes over when the cable is out
+  (metric 600); there is no bond. Hosts with `fcserver_config` (steps) also
+  get the Fadecandy server installed, configured and started on first boot.
+  The host's `config_txt` lines (plus `global.config_txt`) are added to the
+  card's `config.txt`, so overlays such as the IR towers' `gpio-ir-tx` are
+  live on first boot.
 - `sd_hostname`: just a hostname, for a Pi that isn't in the inventory (DHCP)
 - `sd_disk`: the disk to burn, e.g. `disk4`, when more than one external disk is attached
 - `sd_image_path`: burn an image you already have instead of downloading
@@ -66,9 +69,16 @@ Once the Pis are on the network, provision them:
 ansible-playbook playbooks/build/raspi.yml -l cs-2
 ansible-playbook playbooks/build/steps.yml -l cs-2
 ```
-`raspi.yml` turns off cloud-init after first boot, and the bonding role
-switches networking from NetworkManager to ifupdown for the eth0/wlan0 bond,
-then reboots.
+`raspi.yml` turns off cloud-init after first boot. Networking stays with
+NetworkManager as set up on the card.
+
+### Fadecandy on the card
+`steps.yml` builds fcserver on a Pi and saves a copy to
+`~/Documents/Images/fcserver-arm64` (or `-armhf`). When that file exists, the
+SD builder puts it on the card and the Pi installs it on first boot with no
+internet needed. Without it, the Pi clones and builds fcserver from GitHub on
+first boot, so it needs internet then; check `/var/log/cloud-init-output.log`
+on the Pi if fcserver isn't running.
 
 ## IR blaster towers
 The towers that fire the candles' IR remote from Art-Net run

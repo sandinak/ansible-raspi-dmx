@@ -6,9 +6,11 @@
 #
 # -e sd_host=cs-2 preconfigures the card for that inventory host: its
 # hostname, and its static address (ipaddress) on wifi so Ansible can reach
-# it at the address in the inventory on first boot. Its config.txt lines
-# (global.config_txt + config_txt, e.g. the gpio-ir-tx overlay for ir_towers)
-# go on the card too, so the hardware is set up from the first boot.
+# it at the address in the inventory on first boot, wired (eth0) preferred
+# and wifi (wlan0) as backup. If the host has fcserver_config (steps), the
+# card also installs and starts the Fadecandy server on first boot. Its
+# config.txt lines (global.config_txt + config_txt, e.g. the gpio-ir-tx
+# overlay for ir_towers) go on the card too.
 - name: check {{ sd_mountpoint }} is a cloud-init image
   stat:
     path: "{{ sd_mountpoint }}/meta-data"
@@ -34,6 +36,7 @@
         _sd_config_txt: >-
           {{ (hostvars[sd_host].global.config_txt | default([]))
              + (hostvars[sd_host].config_txt | default([])) }}
+        _sd_fcserver_config: "{{ hostvars[sd_host].fcserver_config | default(none) }}"
 
 - name: use settings from -e
   when: sd_host is not defined
@@ -55,10 +58,32 @@
       set_fact:
         _sd_address: >-
           {{ _sd_ipaddress | ansible.utils.ipaddr('address') }}/{{ _sd_network | ansible.utils.ipaddr('prefix') }}
-        # same default gateway as the bond0 config (first host of env_network)
+        # default gateway: first host of env_network
         _sd_gateway: >-
           {{ _sd_gateway if _sd_gateway | length > 0 else
              _sd_network | ansible.utils.ipaddr('net') | ansible.utils.ipaddr(1) | ansible.utils.ipaddr('address') }}
+
+- name: fadecandy
+  when: _sd_fcserver_config | default(none) is not none
+  block:
+    - name: look for a cached fcserver build
+      stat:
+        path: "{{ fadecandy_binary_cache }}/fcserver-{{ _sd_dpkg_arch }}"
+      register: _sd_fcserver_bin
+
+    - name: copy cached fcserver to the card
+      when: _sd_fcserver_bin.stat.exists
+      copy:
+        src: "{{ _sd_fcserver_bin.stat.path }}"
+        dest: "{{ sd_mountpoint }}/fcserver"
+
+    - name: no cached fcserver, the Pi will build it on first boot
+      when: not _sd_fcserver_bin.stat.exists
+      debug:
+        msg: >-
+          {{ fadecandy_binary_cache }}/fcserver-{{ _sd_dpkg_arch }} not found, so
+          the Pi builds fcserver from GitHub on first boot (needs internet).
+          Running steps.yml once against any step saves a copy for next time.
 
 - name: card will boot as {{ _sd_hostname | default('raspberrypi', true) }} {{ _sd_address | default('(dhcp)') }}
   debug:

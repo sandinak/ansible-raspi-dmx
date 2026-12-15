@@ -1,6 +1,8 @@
 ---
 - name: restart fcserver
-  service:
+  become: yes
+  systemd:
     name: fcserver.service
     state: restarted
     enabled: yes
+    daemon_reload: yes

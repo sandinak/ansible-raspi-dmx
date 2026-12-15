@@ -7,9 +7,6 @@
   vars:
     ansible_ssh_user: pi
   roles:
-    # configure bonding cause we have 2 NICs
-    - raspi/config/bonding
-
     # update the configured router with address space config
     #- role: raspi/router_addressing
     #  vars:

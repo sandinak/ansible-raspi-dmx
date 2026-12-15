@@ -1,0 +1,10 @@
+---
+# where steps.yml saves fcserver builds (see roles/fadecandy)
+fadecandy_binary_cache: "{{ lookup('env', 'HOME') }}/Documents/Images"
+fadecandy_git_repo: https://github.com/scanlime/fadecandy
+
+# Debian architecture of the image being burned
+_sd_dpkg_arch: "{{ 'arm64' if 'arm64' in (sd_image_path | default(raspios_image_url | default('arm64'))) else 'armhf' }}"
+
+raspi_eth_route_metric: 100
+raspi_wifi_route_metric: 600
