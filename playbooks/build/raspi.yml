@@ -67,8 +67,7 @@
     - zsh
     - fortune
     - raspi/config/base
-    - raspi/config/wifi
-    - role: raspi/config/bonding
-      tags: bonding
+    - role: raspi/config/network
+      tags: network
     - raspi/iw_config
    

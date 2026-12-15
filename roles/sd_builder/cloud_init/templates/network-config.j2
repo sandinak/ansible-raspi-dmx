@@ -1,6 +1,28 @@
 # written by ansible-raspi-dmx sd_builder
+# eth0 and wlan0 are separate (no bond). Wired is preferred through a lower
+# route metric; wifi takes over when the cable is out.
 network:
   version: 2
+  ethernets:
+    renderer: NetworkManager
+    eth0:
+{% if _sd_address is defined %}
+      dhcp4: false
+      addresses:
+        - {{ _sd_address | trim }}
+      routes:
+        - to: default
+          via: {{ _sd_gateway | trim }}
+          metric: {{ raspi_eth_route_metric }}
+      nameservers:
+        addresses:
+          - {{ _sd_gateway | trim }}
+{% else %}
+      dhcp4: true
+      dhcp4-overrides:
+        route-metric: {{ raspi_eth_route_metric }}
+{% endif %}
+      optional: true
 {% if wifi_ssid is defined %}
   wifis:
     renderer: NetworkManager
@@ -12,11 +34,14 @@ network:
       routes:
         - to: default
           via: {{ _sd_gateway | trim }}
+          metric: {{ raspi_wifi_route_metric }}
       nameservers:
         addresses:
           - {{ _sd_gateway | trim }}
 {% else %}
       dhcp4: true
+      dhcp4-overrides:
+        route-metric: {{ raspi_wifi_route_metric }}
 {% endif %}
       regulatory-domain: {{ wifi_country_code | to_json }}
       access-points:
