@@ -80,6 +80,10 @@ steps:
       ipaddress: "{{ network | ansible.utils.ipaddr('network') | ansible.utils.ipmath(10) }}"
     us-2:
       ipaddress: "{{ network | ansible.utils.ipaddr('network') | ansible.utils.ipmath(11) }}"
+    us-3:
+      ipaddress: "{{ network | ansible.utils.ipaddr('network') | ansible.utils.ipmath(12) }}"
+    us-4:
+      ipaddress: "{{ network | ansible.utils.ipaddr('network') | ansible.utils.ipmath(13) }}"
 
 routers:
   hosts:
