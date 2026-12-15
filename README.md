@@ -45,7 +45,7 @@ ansible-playbook playbooks/sd_builder.yml -K -e sd_host=cs-2
 ```
 Run it again for each card. Useful options (`-e name=value`):
 - `sd_host`: a step or fixture name from the inventory (e.g. `cs-2`, `sceptre-1`,
-  `tower-1`). The card boots with that hostname and the host's `ipaddress` as a
+  `at1-ir`). The card boots with that hostname and the host's `ipaddress` as a
   static address on wifi (gateway: first address of `env_network`, or
   `env_gateway`), so it is reachable where the inventory expects it. The host's
   `config_txt` lines (plus `global.config_txt`) are added to the card's
@@ -84,10 +84,10 @@ output universe. The cue map is `ir_artnet_channels`; the default in
 `roles/ir_artnet_tower/defaults/main.yml` is the field-tested two-channel
 candle patch (ch1 function, ch2 repeat). Build a card and provision:
 ```
-ansible-playbook playbooks/sd_builder.yml -K -e sd_host=tower-1
+ansible-playbook playbooks/sd_builder.yml -K -e sd_host=at1-ir
 # after it boots
-ansible-playbook playbooks/build/raspi.yml -l tower-1
-ansible-playbook playbooks/build/ir_towers.yml -l tower-1
+ansible-playbook playbooks/build/raspi.yml -l at1-ir
+ansible-playbook playbooks/build/ir_towers.yml -l at1-ir
 ```
 `ir_towers.yml` first renders each tower's config and loads it with the
 daemon on your machine, so a cue that names a missing IR code fails before
