@@ -10,6 +10,13 @@ ola_plugins:
       - long_name={{inventory_hostname}} Step 
       - short_name={{inventory_hostname}}
 
+  # FTDI USB-DMX dongle (Enttec Open DMX style). Patched as an output on the
+  # first universe (oid) by playbooks/build/steps.yml when a dongle is present.
+  ftdidmx:
+    config:
+      - enabled=true
+      - frequency=30
+
   # our config here is 
   # - each pixel is 3 channels (rgb) 
   # - each strip is 64 pixels long or 192 DMX addresses
