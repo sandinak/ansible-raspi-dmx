@@ -1,4 +1,13 @@
 ---
+# Used by the bond0 config from raspi/config/bonding (ifupdown). On Pi OS
+# Bookworm+ NetworkManager owns wifi until that role switches to ifupdown
+# and reboots, so nothing is restarted here.
+- name: make sure wpasupplicant is installed
+  become: yes
+  apt:
+    name: wpasupplicant
+    state: present
+
 - name: update wpa_supplicant
   become: yes
   template:
@@ -7,5 +16,4 @@
     mode: 0644
     owner: root
     group: root
-  notify: restart networking
     

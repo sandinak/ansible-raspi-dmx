@@ -1,3 +1,4 @@
+import dataclasses
 import os
 from ansible.plugins.action import ActionBase
 from ansible.plugins.vars import BaseVarsPlugin
@@ -30,16 +31,29 @@ def _configure_module(self, module_name, module_args, task_vars=None):
             module_name = os.path.basename(openwrt_module)[:-3]
     else:
         openwrt_module = None
-    (module_style, module_shebang, module_data, module_path) = \
-            self.__configure_module(module_name, module_args, task_vars)
-    if openwrt_module:
-        with open(_wrapper_file, 'r') as f:
-            wrapper_data = f.read()
+    result = self.__configure_module(module_name, module_args, task_vars)
+    if not openwrt_module:
+        return result
+
+    with open(_wrapper_file, 'r') as f:
+        wrapper_data = f.read()
+    _fix_module_args(module_args)
+
+    def _wrap(module_data):
         if type(module_data) is bytes:
             module_data = module_data.decode()
-        module_data = wrapper_data.replace('\n. "$_script"\n', '\n' + module_data + '\n')
-        _fix_module_args(module_args)
-    return (module_style, module_shebang, module_data, module_path)
+        return wrapper_data.replace('\n. "$_script"\n', '\n' + module_data + '\n')
+
+    if len(result) == 4:
+        # ansible-core < 2.19: (style, shebang, data, path)
+        (module_style, module_shebang, module_data, module_path) = result
+        return (module_style, module_shebang, _wrap(module_data), module_path)
+
+    # ansible-core >= 2.19: (_BuiltModule, path)
+    module_bits, module_path = result
+    module_bits = dataclasses.replace(
+        module_bits, b_module_data=_wrap(module_bits.b_module_data).encode())
+    return module_bits, module_path
 
 if ActionBase._configure_module != _configure_module:
     _wrapper_file = os.path.join(os.path.dirname(__file__), '..', 'files', 'wrapper.sh')

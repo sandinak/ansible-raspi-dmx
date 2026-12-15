@@ -1,0 +1,19 @@
+---
+# Raspberry Pi OS Trixie (Nov 2025 and newer) configures itself on first
+# boot from cloud-init files on the boot partition. This replaces the old
+# ssh / wpa_supplicant.conf files and the default pi/raspberry login, which
+# current images no longer honour.
+- name: check {{ sd_mountpoint }} is a cloud-init image
+  stat:
+    path: "{{ sd_mountpoint }}/meta-data"
+  register: _meta_data
+  failed_when: not _meta_data.stat.exists
+
+- name: write cloud-init {{ item }} to {{ sd_mountpoint }}
+  template:
+    src: "{{ item }}.j2"
+    dest: "{{ sd_mountpoint }}/{{ item }}"
+  loop:
+    - user-data
+    - network-config
+...

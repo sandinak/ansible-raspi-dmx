@@ -1,66 +1,68 @@
 ---
-- name: check for mounted drive with FAT_32
-  check_mode: no
-  tags: always
-  shell: 
-    diskutil list |
-    grep -B 4 FAT_32 |
-    grep \/dev\/ |
-    awk '{ print $1 }'
-  register: _diskutil_list
-  changed_when: false
-  failed_when: _diskutil_list.stdout_lines | length == 0 or 
-                _diskutil_list.stdout_lines | length > 1
+# Pick the SD card: the one external, physical disk attached. Pass
+# -e sd_disk=disk4 to choose one yourself when more than one is plugged in.
+- name: find the external disk to burn
+  when: sd_disk is not defined
+  block:
+    - name: list external physical disks
+      check_mode: no
+      tags: always
+      shell: diskutil list external physical | awk '/^\/dev\/disk/ { print $1 }'
+      register: _diskutil_list
+      changed_when: false
+      failed_when: _diskutil_list.stdout_lines | length != 1
 
-- name: extract disk name from {{ _diskutil_list }}
-  check_mode: no
+    - name: use {{ _diskutil_list.stdout_lines | first }}
+      tags: always
+      set_fact:
+        sd_disk: "{{ _diskutil_list.stdout_lines[0] | basename }}"
+
+- name: set disk_device_name to {{ sd_disk }}
   tags: always
   set_fact:
-    disk_device_name: "{{ _diskutil_list.stdout.split('/')[-1] }}"
+    disk_device_name: "{{ sd_disk | basename }}"
 
-- name: check for mount
-  tags: 
+- name: show what is on /dev/{{ disk_device_name }}
+  tags: always
+  command: diskutil list /dev/{{ disk_device_name }}
+  register: _disk_info
+  changed_when: false
+  failed_when: "'external' not in _disk_info.stdout"
+
+- name: unmount /dev/{{ disk_device_name }}
+  tags:
     - unmount
     - burn
-  block:
-    - name: check for mount
-      shell: mount | grep -q {{disk_device_name}}
-      register: _mount_grep
-      failed_when: _mount_grep.rc == 0 
-  rescue:
-    - name: force unmount disk {{disk_device_name}}
-      become: yes
-      shell: diskutil unmountDisk force {{disk_device_name}}
+  command: diskutil unmountDisk force /dev/{{ disk_device_name }}
 
-- name: burn image {{iso_path}} -> /dev/r{{disk_device_name}}
+- name: burn image {{ sd_image_path }} -> /dev/r{{ disk_device_name }}
   tags: burn
   become: yes
-  shell: dd 
-    if={{iso_path}} 
-    of=/dev/r{{disk_device_name}}
-    bs=512k
+  command: >-
+    dd if={{ sd_image_path | quote }}
+    of=/dev/r{{ disk_device_name }}
+    bs=4m
 
-- name: wait for mount
-  block: 
-    - name: checking for mount of {{disk_device_name }}
-      shell: mount | grep {{disk_device_name}}
-      register: _mount_grep 
-      until: _mount_grep.rc == 0 
-      retries: 10
-      delay: 1
-  rescue:
-    - name: attempting to force mount of {{disk_device_name}}
-      shell: diskutil mountDisk {{disk_device_name}}
+- name: mount /dev/{{ disk_device_name }}
+  tags: always
+  command: diskutil mountDisk /dev/{{ disk_device_name }}
+  register: _mount_disk
+  until: _mount_disk.rc == 0
+  retries: 10
+  delay: 2
 
-- name: find mountpoint
-  shell: 
-    mount | 
-    grep {{disk_device_name}} | 
-    awk -F'on' '{ print $2 }' |
-    sed 's/\ [()].*//' | 
-    tr -d ' '
+- name: find boot partition mountpoint
+  tags: always
+  shell: >-
+    mount | sed -n 's|^/dev/{{ disk_device_name }}s1 on \(.*\) (.*|\1|p'
   register: _mountpoint
+  changed_when: false
+  until: _mountpoint.stdout | length > 0
+  retries: 10
+  delay: 1
 
-- name: setting sd_mountpoint to {{_mountpoint.stdout}}
+- name: setting sd_mountpoint to {{ _mountpoint.stdout }}
+  tags: always
   set_fact:
-    sd_mountpoint: "{{_mountpoint.stdout}}"
+    sd_mountpoint: "{{ _mountpoint.stdout }}"
+...

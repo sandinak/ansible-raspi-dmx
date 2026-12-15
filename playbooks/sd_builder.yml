@@ -1,13 +1,17 @@
 ---
-- name: setup raspi config
+# Burn a Raspberry Pi OS (Trixie or newer) SD card on macOS and preseed
+# cloud-init so the Pi boots with the pi user, your SSH key, SSH on and wifi.
+#
+#   . sourceme show
+#   ansible-playbook playbooks/sd_builder.yml -K -e sd_hostname=cs-2
+#
+# Insert one SD card at a time. See README.md for the options.
+- name: burn and preseed a raspi SD card
   hosts: sd_builder
-  gather_facts: no
-  vars:
-    iso_path: "/Users/branson/Documents/Images/2021-10-30-raspios-bullseye-armhf-lite.img"
-
-  roles: 
+  gather_facts: yes
+  roles:
+    - sd_builder/image_download
     - sd_builder/image_burn
-    - sd_builder/enable_ssh
-    - sd_builder/configure_wifi
+    - sd_builder/cloud_init
     - sd_builder/unmount_sd
-        
+...

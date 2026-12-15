@@ -23,17 +23,32 @@
     - name: ping
       ping: 
          
-    - name: push key from ~/.ssh/id_rsa.pub
+    - name: push key from {{ raspi_ssh_pubkey_file }}
       authorized_key:
         state: present
-        user: pi
-        key: "{{ lookup('file', '~/.ssh/id_rsa.pub') }}"
-        
+        user: "{{ raspi_user }}"
+        key: "{{ raspi_ssh_pubkey }}"
+
     - name: set password
       become: yes
       user:
-        name: pi
+        name: "{{ raspi_user }}"
         password: "{{ default_password_encrypted }}"
+
+    # cloud-init (Raspberry Pi OS Trixie+) only needs to run on first boot.
+    # Left on, it puts back the hostname and network it was given then.
+    - name: check for cloud-init
+      stat:
+        path: /etc/cloud
+      register: _etc_cloud
+
+    - name: disable cloud-init after first boot
+      become: yes
+      copy:
+        dest: /etc/cloud/cloud-init.disabled
+        content: "disabled by ansible-raspi-dmx after first boot\n"
+        mode: "0644"
+      when: _etc_cloud.stat.exists
 
     - name: set hostname
       become: yes
