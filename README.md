@@ -45,11 +45,13 @@ ansible-playbook playbooks/sd_builder.yml -K -e sd_host=cs-2
 ```
 Run it again for each card. Useful options (`-e name=value`):
 - `sd_host`: a step or fixture name from the inventory (e.g. `cs-2`, `sceptre-1`,
-  `at1-ir`). The card boots with that hostname and the host's `ipaddress` as a static
-  address on both eth0 and wifi (gateway: first address of `env_network`, or
-  `env_gateway`), so it is reachable where the inventory expects it. Wired is
-  preferred (route metric 100) and wifi takes over when the cable is out
-  (metric 600); there is no bond. Hosts with `fcserver_config` (steps) also
+  `at1-ir`). The card boots with that hostname and the host's `ipaddress` as a
+  static address on eth0 and its `wifi_ipaddress` on wifi (gateway: first address of
+  `env_network`, or `env_gateway`), so it is reachable where the inventory
+  expects it. Wifi addresses mirror the wired ones 128 higher (wired
+  172.18.1.70, wifi 172.18.1.198; see `inventory/global/group_vars/all/addressing.yml`).
+  Wired is preferred (route metric 100) and wifi takes over when the cable is
+  out (metric 600); there is no bond. Hosts with `fcserver_config` (steps) also
   get the Fadecandy server installed, configured and started on first boot.
   The host's `config_txt` lines (plus `global.config_txt`) are added to the
   card's `config.txt`, so overlays such as the IR towers' `gpio-ir-tx` are
@@ -73,12 +75,18 @@ ansible-playbook playbooks/build/steps.yml -l cs-2
 NetworkManager as set up on the card.
 
 ### Fadecandy on the card
-`steps.yml` builds fcserver on a Pi and saves a copy to
-`~/Documents/Images/fcserver-arm64` (or `-armhf`). When that file exists, the
-SD builder puts it on the card and the Pi installs it on first boot with no
-internet needed. Without it, the Pi clones and builds fcserver from GitHub on
-first boot, so it needs internet then; check `/var/log/cloud-init-output.log`
-on the Pi if fcserver isn't running.
+The SD builder copies a prebuilt fcserver onto step cards, and the Pi
+installs it on first boot with no internet needed. The binaries
+(`fcserver-arm64`, `fcserver-armhf`) are built on Debian Trixie by
+`.github/workflows/fcserver.yml` and published on this repo's
+[`fcserver` release](https://github.com/sandinak/ansible-raspi-dmx/releases/tag/fcserver);
+re-run that workflow from the Actions tab to rebuild. The builder downloads
+them to `~/Documents/Images` once and reuses them. `steps.yml` also saves the
+fcserver it finds on a Pi there.
+
+If no binary is available, the Pi clones and builds fcserver from GitHub on
+first boot instead, so it needs internet then; check
+`/var/log/cloud-init-output.log` on the Pi if fcserver isn't running.
 
 ## IR blaster towers
 The towers that fire the candles' IR remote from Art-Net run
@@ -89,7 +97,7 @@ vendored here as the submodule `external/ir-artnet-controller`. Fetch it once
 git submodule update --init
 ```
 Towers are the `ir_towers` group in `inventory/show/show.yml` (Art-Net node
-block, 172.18.1.32/27). Each needs `ir_artnet_universe`, matching its QLC+
+block: wired 172.18.1.32/27, wifi 172.18.1.160/27). Each needs `ir_artnet_universe`, matching its QLC+
 output universe. The cue map is `ir_artnet_channels`; the default in
 `roles/ir_artnet_tower/defaults/main.yml` is the field-tested two-channel
 candle patch (ch1 function, ch2 repeat). Build a card and provision:

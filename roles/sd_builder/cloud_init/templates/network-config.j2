@@ -1,6 +1,7 @@
 # written by ansible-raspi-dmx sd_builder
-# eth0 and wlan0 are separate (no bond). Wired is preferred through a lower
-# route metric; wifi takes over when the cable is out.
+# eth0 and wlan0 are separate (no bond), each with its own address. Wired
+# is preferred through a lower route metric; wifi takes over when the
+# cable is out.
 network:
   version: 2
   ethernets:
@@ -30,7 +31,7 @@ network:
 {% if _sd_address is defined %}
       dhcp4: false
       addresses:
-        - {{ _sd_address | trim }}
+        - {{ _sd_wifi_address | trim }}
       routes:
         - to: default
           via: {{ _sd_gateway | trim }}

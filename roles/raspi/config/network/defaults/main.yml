@@ -1,13 +1,12 @@
 ---
 # eth0 and wlan0 are configured separately (no bond) by the SD builder's
-# cloud-init network-config: same static address on both, wired preferred
-# through a lower route metric. NetworkManager runs them.
+# cloud-init network-config: ipaddress on eth0, wifi_ipaddress on wlan0,
+# wired preferred through a lower route metric. NetworkManager runs them.
 raspi_eth_route_metric: 100
 raspi_wifi_route_metric: 600
 
-# With one address on two interfaces in the same subnet, only answer ARP
-# on the interface that owns the address and announce from the best one,
-# so the router doesn't flip between the two MACs.
+# Two interfaces on one subnet: only answer ARP on the interface that owns
+# the address, so the router maps each address to the right MAC.
 raspi_multihome_sysctl:
   net.ipv4.conf.all.arp_ignore: 1
   net.ipv4.conf.all.arp_announce: 2

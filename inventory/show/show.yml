@@ -15,7 +15,7 @@ props:
     steps:
 
 # Art-Net IR blasters for the candles (sandinak/ir-artnet-controller).
-# Art-Net nodes block: 172.18.1.32/27. ir_artnet_universe must match the
+# Art-Net nodes block: 172.18.1.32/27 wired, wifi 128 higher (.160/27). ir_artnet_universe must match the
 # QLC+ output universe for each tower and stay clear of the steps' universes.
 # Addresses and universes below are placeholders until confirmed.
 ir_towers:
@@ -25,10 +25,10 @@ ir_towers:
     ansible_ssh_user: pi
   hosts:
     at1-ir:
-      ipaddress: "{{network| ansible.utils.ipaddr(1)| ansible.utils.ipaddr('address')}}"
+      ipaddress: "{{ network | ansible.utils.ipaddr('network') | ansible.utils.ipmath(1) }}"
       ir_artnet_universe: 8
     at2-ir:
-      ipaddress: "{{network| ansible.utils.ipaddr(2)| ansible.utils.ipaddr('address')}}"
+      ipaddress: "{{ network | ansible.utils.ipaddr('network') | ansible.utils.ipmath(2) }}"
       ir_artnet_universe: 9
 
 raspi:
@@ -49,31 +49,31 @@ steps:
     ola_port: 0
   hosts:
     ds-1:
-      ipaddress: "{{network| ansible.utils.ipaddr(0)| ansible.utils.ipaddr('address')}}"
+      ipaddress: "{{ network | ansible.utils.ipaddr('network') | ansible.utils.ipmath(0) }}"
     ds-2:
-      ipaddress: "{{network| ansible.utils.ipaddr(1)| ansible.utils.ipaddr('address')}}"
+      ipaddress: "{{ network | ansible.utils.ipaddr('network') | ansible.utils.ipmath(1) }}"
     ds-3:
-      ipaddress: "{{network| ansible.utils.ipaddr(2)| ansible.utils.ipaddr('address')}}"
+      ipaddress: "{{ network | ansible.utils.ipaddr('network') | ansible.utils.ipmath(2) }}"
     ds-4:
-      ipaddress: "{{network| ansible.utils.ipaddr(3)| ansible.utils.ipaddr('address')}}"
+      ipaddress: "{{ network | ansible.utils.ipaddr('network') | ansible.utils.ipmath(3) }}"
   
     cs-1a:
-      ipaddress: "{{network| ansible.utils.ipaddr(4)| ansible.utils.ipaddr('address')}}"
+      ipaddress: "{{ network | ansible.utils.ipaddr('network') | ansible.utils.ipmath(4) }}"
     cs-1b:
-      ipaddress: "{{network| ansible.utils.ipaddr(5)| ansible.utils.ipaddr('address')}}"
+      ipaddress: "{{ network | ansible.utils.ipaddr('network') | ansible.utils.ipmath(5) }}"
     cs-2:
-      ipaddress: "{{network| ansible.utils.ipaddr(6)| ansible.utils.ipaddr('address')}}"
+      ipaddress: "{{ network | ansible.utils.ipaddr('network') | ansible.utils.ipmath(6) }}"
     cs-3:
-      ipaddress: "{{network| ansible.utils.ipaddr(7)| ansible.utils.ipaddr('address')}}"
+      ipaddress: "{{ network | ansible.utils.ipaddr('network') | ansible.utils.ipmath(7) }}"
     cs-4a:
-      ipaddress: "{{network| ansible.utils.ipaddr(8)| ansible.utils.ipaddr('address')}}"
+      ipaddress: "{{ network | ansible.utils.ipaddr('network') | ansible.utils.ipmath(8) }}"
     cs-4b:
-      ipaddress: "{{network| ansible.utils.ipaddr(9)| ansible.utils.ipaddr('address')}}"
+      ipaddress: "{{ network | ansible.utils.ipaddr('network') | ansible.utils.ipmath(9) }}"
 
     us-1:
-      ipaddress: "{{network| ansible.utils.ipaddr(10)| ansible.utils.ipaddr('address')}}"
+      ipaddress: "{{ network | ansible.utils.ipaddr('network') | ansible.utils.ipmath(10) }}"
     us-2:
-      ipaddress: "{{network| ansible.utils.ipaddr(11)| ansible.utils.ipaddr('address')}}"
+      ipaddress: "{{ network | ansible.utils.ipaddr('network') | ansible.utils.ipmath(11) }}"
 
 routers:
   hosts:

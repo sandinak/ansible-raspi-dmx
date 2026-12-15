@@ -29,8 +29,8 @@ ssh_pwauth: {{ (default_password_encrypted is defined) | lower }}
 
 write_files:
 {% if _sd_address is defined %}
-  # eth0 and wlan0 share one address: answer ARP only on the owning
-  # interface so the router doesn't flip between the two MACs
+  # eth0 and wlan0 are on the same subnet: answer ARP only on the
+  # interface that owns the address
   - path: /etc/sysctl.d/90-raspi-dmx-multihome.conf
     permissions: "0644"
     content: |
