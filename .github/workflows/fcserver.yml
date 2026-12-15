@@ -1,6 +1,7 @@
 name: fcserver
 
-# Builds the Fadecandy server (fcserver) for Raspberry Pi OS on Debian
+# Builds the Fadecandy server (fcserver) from sandinak/fadecandy (upstream
+# scanlime/fadecandy is gone from GitHub) for Raspberry Pi OS on Debian
 # Trixie, 64-bit (arm64) and 32-bit (armhf). Pushes to master publish the
 # binaries on the "fcserver" release, where the SD builder downloads them
 # so new cards come up with fcserver without internet on the Pi.
@@ -16,7 +17,7 @@ on:
       - .github/workflows/fcserver.yml
 
 env:
-  FADECANDY_REPO: https://github.com/scanlime/fadecandy
+  FADECANDY_REPO: https://github.com/sandinak/fadecandy
   FADECANDY_REF: master
 
 jobs:
@@ -46,6 +47,7 @@ jobs:
             -v "$PWD/out:/out" \
             -e FADECANDY_REPO -e FADECANDY_REF \
             debian:trixie sh -euxc '
+              export GIT_TERMINAL_PROMPT=0
               apt-get update
               apt-get install -y --no-install-recommends build-essential git ca-certificates file
               git clone "$FADECANDY_REPO" /src
@@ -53,6 +55,7 @@ jobs:
               git checkout "$FADECANDY_REF"
               git rev-parse HEAD > /out/fadecandy-commit.txt
               cd server
+              cat ../.gitmodules || true
               make submodules
               make
               file fcserver

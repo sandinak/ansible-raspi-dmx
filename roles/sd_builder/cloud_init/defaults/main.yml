@@ -1,7 +1,7 @@
 ---
 # where steps.yml saves fcserver builds (see roles/fadecandy)
 fadecandy_binary_cache: "{{ lookup('env', 'HOME') }}/Documents/Images"
-fadecandy_git_repo: https://github.com/scanlime/fadecandy
+fadecandy_git_repo: https://github.com/sandinak/fadecandy
 # prebuilt fcserver-arm64 / fcserver-armhf, published by .github/workflows/fcserver.yml
 fadecandy_release_url: https://github.com/sandinak/ansible-raspi-dmx/releases/download/fcserver
 

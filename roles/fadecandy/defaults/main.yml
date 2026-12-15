@@ -2,7 +2,7 @@
 fadecandy:
   bin: /usr/local/bin/fcserver
   config: /usr/local/etc/fcserver.json
-  git_repo: https://github.com/scanlime/fadecandy
+  git_repo: https://github.com/sandinak/fadecandy
   working_dir: /usr/local/src/fadecandy
 
 fcserver_port: 7890
