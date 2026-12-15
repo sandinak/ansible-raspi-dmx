@@ -5,9 +5,8 @@
 # current images no longer honour.
 #
 # -e sd_host=cs-2 preconfigures the card for that inventory host: its
-# hostname, and its static address (ipaddress) on wifi so Ansible can reach
-# it at the address in the inventory on first boot, wired (eth0) preferred
-# and wifi (wlan0) as backup. If the host has fcserver_config (steps), the
+# hostname, ipaddress on eth0 (LIGHTS) and wifi_ipaddress on the CONTROL
+# wifi (see inventory/global/group_vars/all/addressing.yml). If the host has fcserver_config (steps), the
 # card also gets the Fadecandy server (prebuilt, from this repo's fcserver
 # release), its config and service, and starts it on first boot.
 # Its config.txt lines (global.config_txt + config_txt, e.g. the gpio-ir-tx
@@ -31,10 +30,6 @@
     - name: use settings from {{ sd_host }}
       set_fact:
         _sd_hostname: "{{ sd_host }}"
-        _sd_ipaddress: "{{ hostvars[sd_host].ipaddress | default('') }}"
-        _sd_wifi_ipaddress: "{{ hostvars[sd_host].wifi_ipaddress | default('') }}"
-        _sd_network: "{{ hostvars[sd_host].env_network | default('') }}"
-        _sd_gateway: "{{ hostvars[sd_host].env_gateway | default('') }}"
         _sd_config_txt: >-
           {{ (hostvars[sd_host].global.config_txt | default([]))
              + (hostvars[sd_host].config_txt | default([])) }}
@@ -44,29 +39,30 @@
   when: sd_host is not defined
   set_fact:
     _sd_hostname: "{{ sd_hostname | default('') }}"
-    _sd_ipaddress: "{{ sd_ipaddress | default('') }}"
-    _sd_wifi_ipaddress: "{{ sd_wifi_ipaddress | default('') }}"
-    _sd_network: "{{ sd_network | default(env_network | default('')) }}"
-    _sd_gateway: "{{ sd_gateway | default('') }}"
 
-- name: work out the static address
-  when: _sd_ipaddress | length > 0
-  block:
-    - name: a static address needs a network (env_network)
-      assert:
-        that: _sd_network | length > 0
-        fail_msg: set env_network for {{ _sd_hostname }} to use a static address
+# Network settings come from the inventory (addressing.yml), for the host
+# being burned, or for this machine's inventory when no sd_host is given.
+- name: work out the network settings
+  vars:
+    _h: "{{ hostvars[sd_host] if sd_host is defined else hostvars[inventory_hostname] }}"
+    _ip: "{{ _h.ipaddress | default('', true) if sd_host is defined else '' }}"
+    _wifi_ip: "{{ _h.wifi_ipaddress | default('', true) | trim if sd_host is defined else '' }}"
+    _control: "{{ _h.control_ssid is defined }}"
+  set_fact:
+    _sd_address: "{{ (_ip ~ '/' ~ (_h.env_network | ansible.utils.ipaddr('prefix'))) if _ip | length > 0 else '' }}"
+    # default route on eth0 only when there is no control wifi
+    _sd_eth_gateway: "{{ '' if _control | bool else _h.lights_gateway | default('') }}"
+    _sd_wifi_ssid: "{{ _h.raspi_wifi_ssid | default('') }}"
+    _sd_wifi_password: "{{ _h.raspi_wifi_password | default('') }}"
+    _sd_wifi_address: "{{ (_wifi_ip ~ '/' ~ (_h.control_network | ansible.utils.ipaddr('prefix'))) if _wifi_ip | length > 0 else '' }}"
+    _sd_wifi_gateway: "{{ _h.wifi_gateway | default('') | trim }}"
 
-    - name: set static address {{ _sd_ipaddress }}
-      set_fact:
-        _sd_address: >-
-          {{ _sd_ipaddress | ansible.utils.ipaddr('address') }}/{{ _sd_network | ansible.utils.ipaddr('prefix') }}
-        _sd_wifi_address: >-
-          {{ (_sd_wifi_ipaddress if _sd_wifi_ipaddress | length > 0 else _sd_ipaddress) | ansible.utils.ipaddr('address') }}/{{ _sd_network | ansible.utils.ipaddr('prefix') }}
-        # default gateway: first host of env_network
-        _sd_gateway: >-
-          {{ _sd_gateway if _sd_gateway | length > 0 else
-             _sd_network | ansible.utils.ipaddr('net') | ansible.utils.ipaddr(1) | ansible.utils.ipaddr('address') }}
+- name: control wifi needs its password (wifi_control_psk, vaulted)
+  assert:
+    that: _sd_wifi_ssid | length == 0 or _sd_wifi_password | length > 0
+    fail_msg: >-
+      no password for wifi {{ _sd_wifi_ssid }}. Add wifi_control_psk to the
+      vaulted secrets (see README.md).
 
 - name: fadecandy
   when: _sd_fcserver_config | default(none) is not none
@@ -102,7 +98,10 @@
 
 - name: card will boot as {{ _sd_hostname | default('raspberrypi', true) }}
   debug:
-    msg: hostname={{ _sd_hostname | default('raspberrypi', true) }} eth0={{ _sd_address | default('dhcp') }} wlan0={{ _sd_wifi_address | default('dhcp') }} gateway={{ _sd_gateway | default('dhcp', true) }}
+    msg: >-
+      hostname={{ _sd_hostname | default('raspberrypi', true) }}
+      eth0={{ _sd_address | default('dhcp', true) }}{{ ' via ' ~ _sd_eth_gateway if _sd_address and _sd_eth_gateway else '' }}
+      wlan0[{{ _sd_wifi_ssid }}]={{ _sd_wifi_address | default('dhcp', true) }}{{ ' via ' ~ _sd_wifi_gateway if _sd_wifi_address and _sd_wifi_gateway else '' }}
 
 - name: write cloud-init user-data and network-config to {{ sd_mountpoint }}
   template:

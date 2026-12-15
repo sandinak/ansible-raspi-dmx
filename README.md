@@ -45,13 +45,13 @@ ansible-playbook playbooks/sd_builder.yml -K -e sd_host=cs-2
 ```
 Run it again for each card. Useful options (`-e name=value`):
 - `sd_host`: a step or fixture name from the inventory (e.g. `cs-2`, `sceptre-1`,
-  `at1-ir`). The card boots with that hostname and the host's `ipaddress` as a
-  static address on eth0 and its `wifi_ipaddress` on wifi (gateway: first address of
-  `env_network`, or `env_gateway`), so it is reachable where the inventory
-  expects it. Wifi addresses mirror the wired ones 128 higher (wired
-  172.18.1.70, wifi 172.18.1.198; see `inventory/global/group_vars/all/addressing.yml`).
-  Wired is preferred (route metric 100) and wifi takes over when the cable is
-  out (metric 600); there is no bond. Hosts with `fcserver_config` (steps) also
+  `at1-ir`). The card boots with that hostname, the host's `ipaddress` on
+  eth0 (LIGHTS network) and its `wifi_ipaddress` on the CONTROL wifi. The two
+  are separate networks, so ARP and routes can't flip between them; the
+  default route is on CONTROL. A Pi keeps its position on both: cs-2 is .70
+  on LIGHTS and .70 on `control_network` (see
+  `inventory/global/group_vars/all/addressing.yml`). Until `control_network`
+  is set, wifi uses DHCP. There is no bond. Hosts with `fcserver_config` (steps) also
   get the Fadecandy server installed, configured and started on first boot.
   The host's `config_txt` lines (plus `global.config_txt`) are added to the
   card's `config.txt`, so overlays such as the IR towers' `gpio-ir-tx` are
@@ -62,9 +62,20 @@ Run it again for each card. Useful options (`-e name=value`):
 - `raspios_image_url`: defaults to the 64-bit Lite image (Pi 3, 4, 5, Zero 2 W).
   Use `https://downloads.raspberrypi.com/raspios_lite_armhf_latest` for older Pis.
 
-Downloads are kept in `~/Documents/Images`. Wifi comes from `wifi_ssid`,
-`wifi_password` and `wifi_country_code` in the inventory, and the login
-password from `default_password_encrypted` (key-only login if unset).
+Downloads are kept in `~/Documents/Images`. The login password comes from
+`default_password_encrypted` (key-only login if unset).
+
+Wifi joins `control_ssid` (CONTROL in the show inventory) with
+`wifi_control_psk`, or `wifi_ssid`/`wifi_password` where no control network
+is set (home). Add the CONTROL password to the show secrets, vaulted, e.g.
+from a Mac that knows the network:
+```
+security find-generic-password -D "AirPort network password" -a CONTROL -w \
+  | ansible-vault encrypt_string --stdin-name wifi_control_psk \
+  >> inventory/show/group_vars/all/secrets.yml
+```
+Set `control_network` (and `control_gateway` if the router isn't the first
+address) in `inventory/show/show.yml` to give wifi static addresses.
 
 Once the Pis are on the network, provision them:
 ```
