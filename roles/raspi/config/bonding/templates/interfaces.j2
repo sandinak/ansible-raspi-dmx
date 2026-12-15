@@ -17,9 +17,9 @@ iface wlan0 inet manual
 auto bond0
 {% if ipaddress %} 
 iface bond0 inet static
-      address {{ ipaddress | ipaddr('address') }}
-      netmask {{ env_network | ipaddr('netmask') }}
-      gateway {{ env_network | ipaddr('net')  | ipaddr(1) | ipaddr('address') }}
+      address {{ ipaddress | ansible.utils.ipaddr('address') }}
+      netmask {{ env_network | ansible.utils.ipaddr('netmask') }}
+      gateway {{ env_network | ansible.utils.ipaddr('net')  | ansible.utils.ipaddr(1) | ansible.utils.ipaddr('address') }}
 {% else %}
 iface bond0 inet dhcp
 {% endif -%} 

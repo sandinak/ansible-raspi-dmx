@@ -40,10 +40,14 @@ Needs `xz` (`brew install xz`) and an SSH key in `~/.ssh/id_ed25519.pub` or
 `~/.ssh/id_rsa.pub`. Insert one card, then:
 ```
 . sourceme show
-ansible-playbook playbooks/sd_builder.yml -K -e sd_hostname=cs-2
+ansible-playbook playbooks/sd_builder.yml -K -e sd_host=cs-2
 ```
 Run it again for each card. Useful options (`-e name=value`):
-- `sd_hostname`: hostname to boot with (optional, `raspi.yml` sets it anyway)
+- `sd_host`: a step or fixture name from the inventory (e.g. `cs-2`, `sceptre-1`).
+  The card boots with that hostname and the host's `ipaddress` as a static
+  address on wifi (gateway: first address of `env_network`, or `env_gateway`),
+  so it is reachable where the inventory expects it.
+- `sd_hostname`: just a hostname, for a Pi that isn't in the inventory (DHCP)
 - `sd_disk`: the disk to burn, e.g. `disk4`, when more than one external disk is attached
 - `sd_image_path`: burn an image you already have instead of downloading
 - `raspios_image_url`: defaults to the 64-bit Lite image (Pi 3, 4, 5, Zero 2 W).

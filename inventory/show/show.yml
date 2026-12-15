@@ -24,37 +24,37 @@ sceptres:
 
 steps:
   vars:
-    network: "{{env_network | ipsubnet(27,2) }}"
+    network: "{{env_network | ansible.utils.ipsubnet(27,2) }}"
     ansible_ssh_host: "{{ ipaddress }}"
     ansible_ssh_user: pi
     ola_port: 0
   hosts:
     ds-1:
-      ipaddress: "{{network|ipaddr(0)|ipaddr('address')}}"
+      ipaddress: "{{network| ansible.utils.ipaddr(0)| ansible.utils.ipaddr('address')}}"
     ds-2:
-      ipaddress: "{{network|ipaddr(1)|ipaddr('address')}}"
+      ipaddress: "{{network| ansible.utils.ipaddr(1)| ansible.utils.ipaddr('address')}}"
     ds-3:
-      ipaddress: "{{network|ipaddr(2)|ipaddr('address')}}"
+      ipaddress: "{{network| ansible.utils.ipaddr(2)| ansible.utils.ipaddr('address')}}"
     ds-4:
-      ipaddress: "{{network|ipaddr(3)|ipaddr('address')}}"
+      ipaddress: "{{network| ansible.utils.ipaddr(3)| ansible.utils.ipaddr('address')}}"
   
     cs-1a:
-      ipaddress: "{{network|ipaddr(4)|ipaddr('address')}}"
+      ipaddress: "{{network| ansible.utils.ipaddr(4)| ansible.utils.ipaddr('address')}}"
     cs-1b:
-      ipaddress: "{{network|ipaddr(5)|ipaddr('address')}}"
+      ipaddress: "{{network| ansible.utils.ipaddr(5)| ansible.utils.ipaddr('address')}}"
     cs-2:
-      ipaddress: "{{network|ipaddr(6)|ipaddr('address')}}"
+      ipaddress: "{{network| ansible.utils.ipaddr(6)| ansible.utils.ipaddr('address')}}"
     cs-3:
-      ipaddress: "{{network|ipaddr(7)|ipaddr('address')}}"
+      ipaddress: "{{network| ansible.utils.ipaddr(7)| ansible.utils.ipaddr('address')}}"
     cs-4a:
-      ipaddress: "{{network|ipaddr(8)|ipaddr('address')}}"
+      ipaddress: "{{network| ansible.utils.ipaddr(8)| ansible.utils.ipaddr('address')}}"
     cs-4b:
-      ipaddress: "{{network|ipaddr(9)|ipaddr('address')}}"
+      ipaddress: "{{network| ansible.utils.ipaddr(9)| ansible.utils.ipaddr('address')}}"
 
     us-1:
-      ipaddress: "{{network|ipaddr(10)|ipaddr('address')}}"
+      ipaddress: "{{network| ansible.utils.ipaddr(10)| ansible.utils.ipaddr('address')}}"
     us-2:
-      ipaddress: "{{network|ipaddr(11)|ipaddr('address')}}"
+      ipaddress: "{{network| ansible.utils.ipaddr(11)| ansible.utils.ipaddr('address')}}"
 
 routers:
   hosts:

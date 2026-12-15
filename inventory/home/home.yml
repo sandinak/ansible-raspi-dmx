@@ -13,17 +13,17 @@ home:
 
 devel:
   vars:
-    network: "{{env_network | ipsubnet(27,2) }}"
+    network: "{{env_network | ansible.utils.ipsubnet(27,2) }}"
   hosts: 
     raspi-4:
       macaddresses: dc:a6:32:5f:fa:77,dc:a6:32:5f:fa:76
-      ipaddress: "{{network|ipaddr(0)|ipaddr('address')}}"
+      ipaddress: "{{network| ansible.utils.ipaddr(0)| ansible.utils.ipaddr('address')}}"
     raspi-3:
       macaddresses: b8:27:eb:c2:ff:f6,b8:27:eb:97:aa:a3
-      ipaddress: "{{network|ipaddr(1)|ipaddr('address')}}"
+      ipaddress: "{{network| ansible.utils.ipaddr(1)| ansible.utils.ipaddr('address')}}"
     raspi-w:
       macad1resses: B8:27:EB:3A:90:08
-      ipaddress: "{{network|ipaddr(2)|ipaddr('address')}}"
+      ipaddress: "{{network| ansible.utils.ipaddr(2)| ansible.utils.ipaddr('address')}}"
 
 dmx_followspot: 
   hosts:

@@ -1,7 +1,7 @@
 #cloud-config
 # written by ansible-raspi-dmx sd_builder
-{% if sd_hostname is defined %}
-hostname: {{ sd_hostname }}
+{% if _sd_hostname | length > 0 %}
+hostname: {{ _sd_hostname }}
 manage_etc_hosts: true
 {% endif %}
 {% if raspi_timezone is defined %}

@@ -3,11 +3,61 @@
 # boot from cloud-init files on the boot partition. This replaces the old
 # ssh / wpa_supplicant.conf files and the default pi/raspberry login, which
 # current images no longer honour.
+#
+# -e sd_host=cs-2 preconfigures the card for that inventory host: its
+# hostname, and its static address (ipaddress) on wifi so Ansible can reach
+# it at the address in the inventory on first boot.
 - name: check {{ sd_mountpoint }} is a cloud-init image
   stat:
     path: "{{ sd_mountpoint }}/meta-data"
   register: _meta_data
   failed_when: not _meta_data.stat.exists
+
+- name: look up {{ sd_host }} in the inventory
+  when: sd_host is defined
+  block:
+    - name: check {{ sd_host }} is in the inventory
+      assert:
+        that: sd_host in groups['all']
+        fail_msg: >-
+          {{ sd_host }} is not in the inventory. Hosts in group raspi:
+          {{ groups['raspi'] | default([]) | join(', ') }}
+
+    - name: use settings from {{ sd_host }}
+      set_fact:
+        _sd_hostname: "{{ sd_host }}"
+        _sd_ipaddress: "{{ hostvars[sd_host].ipaddress | default('') }}"
+        _sd_network: "{{ hostvars[sd_host].env_network | default('') }}"
+        _sd_gateway: "{{ hostvars[sd_host].env_gateway | default('') }}"
+
+- name: use settings from -e
+  when: sd_host is not defined
+  set_fact:
+    _sd_hostname: "{{ sd_hostname | default('') }}"
+    _sd_ipaddress: "{{ sd_ipaddress | default('') }}"
+    _sd_network: "{{ sd_network | default(env_network | default('')) }}"
+    _sd_gateway: "{{ sd_gateway | default('') }}"
+
+- name: work out the static address
+  when: _sd_ipaddress | length > 0
+  block:
+    - name: a static address needs a network (env_network)
+      assert:
+        that: _sd_network | length > 0
+        fail_msg: set env_network for {{ _sd_hostname }} to use a static address
+
+    - name: set static address {{ _sd_ipaddress }}
+      set_fact:
+        _sd_address: >-
+          {{ _sd_ipaddress | ansible.utils.ipaddr('address') }}/{{ _sd_network | ansible.utils.ipaddr('prefix') }}
+        # same default gateway as the bond0 config (first host of env_network)
+        _sd_gateway: >-
+          {{ _sd_gateway if _sd_gateway | length > 0 else
+             _sd_network | ansible.utils.ipaddr('net') | ansible.utils.ipaddr(1) | ansible.utils.ipaddr('address') }}
+
+- name: card will boot as {{ _sd_hostname | default('raspberrypi', true) }} {{ _sd_address | default('(dhcp)') }}
+  debug:
+    msg: hostname={{ _sd_hostname | default('raspberrypi', true) }} address={{ _sd_address | default('dhcp') }} gateway={{ _sd_gateway | default('dhcp', true) }}
 
 - name: write cloud-init {{ item }} to {{ sd_mountpoint }}
   template:

@@ -66,7 +66,7 @@
 #     path: /etc/dhcpcd.conf
 #     block: |
 #       interface bond0
-#       static ip_address={{ipaddress}}/{{ net_mask | ipaddr('prefix') }}
+#       static ip_address={{ipaddress}}/{{ net_mask | ansible.utils.ipaddr('prefix') }}
 #       static routers={{ansible_default_ipv4.gateway}}
 #       static domain_name_servers={{ansible_dns.nameservers | join(' ')}}
     

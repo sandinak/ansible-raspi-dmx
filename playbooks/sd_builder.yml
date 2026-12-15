@@ -3,7 +3,7 @@
 # cloud-init so the Pi boots with the pi user, your SSH key, SSH on and wifi.
 #
 #   . sourceme show
-#   ansible-playbook playbooks/sd_builder.yml -K -e sd_hostname=cs-2
+#   ansible-playbook playbooks/sd_builder.yml -K -e sd_host=cs-2
 #
 # Insert one SD card at a time. See README.md for the options.
 - name: burn and preseed a raspi SD card

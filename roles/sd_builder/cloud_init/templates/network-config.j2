@@ -5,7 +5,19 @@ network:
   wifis:
     renderer: NetworkManager
     wlan0:
+{% if _sd_address is defined %}
+      dhcp4: false
+      addresses:
+        - {{ _sd_address | trim }}
+      routes:
+        - to: default
+          via: {{ _sd_gateway | trim }}
+      nameservers:
+        addresses:
+          - {{ _sd_gateway | trim }}
+{% else %}
       dhcp4: true
+{% endif %}
       regulatory-domain: {{ wifi_country_code | to_json }}
       access-points:
         {{ wifi_ssid | to_json }}:
