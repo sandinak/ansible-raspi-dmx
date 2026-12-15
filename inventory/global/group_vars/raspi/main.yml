@@ -1,10 +1,11 @@
 ---
 # connectivity 
 ansible_connection: ssh
-ansible_ssh_user: pi
+ansible_ssh_user: "{{ raspi_user }}"
 ansible_ssh_common_args: -o StrictHostKeyChecking=no
 
-# this is the publshed default
+# default login on Raspberry Pi OS before April 2022 (Bullseye and older).
+# Newer images have no default login; the SD builder creates one instead.
 raspi_default_password: raspberry
 
 global:
@@ -24,3 +25,7 @@ raspi_packages:
   - tcpdump
   - nmap
   - python3-pip
+  - python3-pexpect
+
+# Pi OS Bookworm+ blocks system-wide pip installs; use apt packages above
+pip_packages: []

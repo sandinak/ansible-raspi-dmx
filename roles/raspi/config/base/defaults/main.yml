@@ -8,7 +8,11 @@ raspi_packages:
   - lsof
   - tcpdump
   - nmap
-  - python-pip
+  - python3-pip
+  - python3-pexpect
 
-pip_packages:
-  - pexpect
+# Bookworm+ refuses system-wide pip installs (PEP 668); prefer apt packages
+pip_packages: []
+
+# Bookworm+ moved the boot partition to /boot/firmware
+raspi_config_txt: /boot/firmware/config.txt

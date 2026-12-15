@@ -10,6 +10,8 @@
   become: yes
   lineinfile:
     path: /etc/modules-load.d/modules.conf
+    create: yes
+    mode: "0644"
     line: bonding
     regexp: '^bonding'
   notify: reboot raspi
@@ -21,12 +23,30 @@
     dest: /etc/network/interfaces
   notify: reboot raspi
 
-- name: disable /etc/dhcpcd
+# bond0 (eth0 + wlan0 failover) is run by ifupdown. Bullseye used dhcpcd,
+# Bookworm+ uses NetworkManager; turn off whichever is there. They are
+# only disabled, not stopped, so the connection stays up until the reboot.
+- name: gather service facts
+  service_facts:
+
+- name: use ifupdown (networking.service) at boot
   become: yes
-  service: 
-    name: dhcpcd 
-    state: stopped
+  systemd:
+    name: networking
+    enabled: true
+  notify: reboot raspi
+
+- name: disable other network managers at boot
+  become: yes
+  systemd:
+    name: "{{ item }}"
     enabled: false
+  loop:
+    - dhcpcd.service
+    - NetworkManager.service
+    - NetworkManager-wait-online.service
+  when: item in ansible_facts.services
+  notify: reboot raspi
 # - name: configure startup arpping
 #   become: yes
 #   blockinfile:

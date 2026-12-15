@@ -4,7 +4,8 @@ Ansible Playbooks to build out Raspi config for DMX stuff
 - requires sshpass to get to the raspi unless you preconfigure with an ssh key.
 
 ## Notes
-- Right now this requires a Mac environment for the build tool.  
+- Right now this requires a Mac environment for the SD card builder.
+- Targets Raspberry Pi OS Trixie (November 2025 images) and newer, with a current Ansible.
 
 ## Operation
 1. Need a base installation of Python and virtualenv ( ''' brew install python pyenv-virtualenv ''' )
@@ -27,6 +28,39 @@ ansible-playbook playbooks/build/steps.yml
 ansible-playbook playbooks/build/sceptre.yml
 ansible-playbook playbooks/build/dmx_followspot.yml
 ```
+
+## Building SD cards
+The SD builder downloads the latest Raspberry Pi OS Lite, burns it to the SD
+card in your Mac's reader and writes cloud-init files to the boot partition,
+so the Pi boots with the `pi` user, your SSH key, SSH turned on and wifi set
+up. Current Raspberry Pi OS has no default `pi`/`raspberry` login and ignores
+the old `ssh` and `wpa_supplicant.conf` boot files, so this replaces them.
+
+Needs `xz` (`brew install xz`) and an SSH key in `~/.ssh/id_ed25519.pub` or
+`~/.ssh/id_rsa.pub`. Insert one card, then:
+```
+. sourceme show
+ansible-playbook playbooks/sd_builder.yml -K -e sd_hostname=cs-2
+```
+Run it again for each card. Useful options (`-e name=value`):
+- `sd_hostname`: hostname to boot with (optional, `raspi.yml` sets it anyway)
+- `sd_disk`: the disk to burn, e.g. `disk4`, when more than one external disk is attached
+- `sd_image_path`: burn an image you already have instead of downloading
+- `raspios_image_url`: defaults to the 64-bit Lite image (Pi 3, 4, 5, Zero 2 W).
+  Use `https://downloads.raspberrypi.com/raspios_lite_armhf_latest` for older Pis.
+
+Downloads are kept in `~/Documents/Images`. Wifi comes from `wifi_ssid`,
+`wifi_password` and `wifi_country_code` in the inventory, and the login
+password from `default_password_encrypted` (key-only login if unset).
+
+Once the Pis are on the network, provision them:
+```
+ansible-playbook playbooks/build/raspi.yml -l cs-2
+ansible-playbook playbooks/build/steps.yml -l cs-2
+```
+`raspi.yml` turns off cloud-init after first boot, and the bonding role
+switches networking from NetworkManager to ifupdown for the eth0/wlan0 bond,
+then reboots.
 
 ## Checks
 Every pull request runs ```ansible-playbook --syntax-check``` on all playbooks

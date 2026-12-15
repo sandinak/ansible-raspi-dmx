@@ -1,0 +1,17 @@
+# written by ansible-raspi-dmx sd_builder
+network:
+  version: 2
+{% if wifi_ssid is defined %}
+  wifis:
+    renderer: NetworkManager
+    wlan0:
+      dhcp4: true
+      regulatory-domain: {{ wifi_country_code | to_json }}
+      access-points:
+        {{ wifi_ssid | to_json }}:
+          password: {{ wifi_password | to_json }}
+{% if wifi_hidden | default(false) | bool %}
+          hidden: true
+{% endif %}
+      optional: true
+{% endif %}

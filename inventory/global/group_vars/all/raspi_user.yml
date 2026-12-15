@@ -1,0 +1,10 @@
+---
+# login created on the Pi by the SD builder (cloud-init) and used by Ansible
+raspi_user: pi
+
+# optional: set raspi_timezone (e.g. America/New_York) to have cloud-init set it
+
+# public key put on the Pi; first of these that exists on the machine
+# running Ansible
+raspi_ssh_pubkey_file: "{{ lookup('first_found', ['~/.ssh/id_ed25519.pub', '~/.ssh/id_rsa.pub'] | map('expanduser') | list) }}"
+raspi_ssh_pubkey: "{{ lookup('file', raspi_ssh_pubkey_file) }}"

@@ -1,0 +1,59 @@
+---
+- name: download and unpack the latest Raspberry Pi OS image
+  when: sd_image_path is not defined
+  block:
+    - name: resolve {{ raspios_image_url }} to a release
+      uri:
+        url: "{{ raspios_image_url }}"
+        method: HEAD
+        follow_redirects: none
+        status_code: [301, 302, 303, 307, 308]
+      register: _raspios_latest
+      check_mode: no
+
+    - name: set release image names
+      set_fact:
+        _raspios_xz_url: "{{ _raspios_latest.location }}"
+        _raspios_xz: "{{ raspios_image_dir }}/{{ _raspios_latest.location | basename }}"
+        _raspios_img: "{{ raspios_image_dir }}/{{ _raspios_latest.location | basename | regex_replace('\\.xz$', '') }}"
+
+    - name: make sure {{ raspios_image_dir }} exists
+      file:
+        path: "{{ raspios_image_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: check for an unpacked image
+      stat:
+        path: "{{ _raspios_img }}"
+      register: _raspios_img_stat
+
+    - name: download {{ _raspios_xz_url | basename }}
+      when: not _raspios_img_stat.stat.exists
+      get_url:
+        url: "{{ _raspios_xz_url }}"
+        dest: "{{ _raspios_xz }}"
+        checksum: "sha256:{{ _raspios_xz_url }}.sha256"
+        mode: "0644"
+        timeout: 60
+
+    - name: check that xz is installed (brew install xz)
+      when: not _raspios_img_stat.stat.exists
+      command: which xz
+      changed_when: false
+
+    - name: unpack {{ _raspios_xz | basename }}
+      command: xz --decompress --keep {{ _raspios_xz | quote }}
+      args:
+        creates: "{{ _raspios_img }}"
+
+    - name: use {{ _raspios_img }}
+      set_fact:
+        sd_image_path: "{{ _raspios_img }}"
+
+- name: make sure {{ sd_image_path }} exists
+  stat:
+    path: "{{ sd_image_path }}"
+  register: _sd_image_stat
+  failed_when: not _sd_image_stat.stat.exists
+...

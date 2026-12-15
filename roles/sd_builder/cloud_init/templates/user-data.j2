@@ -1,0 +1,26 @@
+#cloud-config
+# written by ansible-raspi-dmx sd_builder
+{% if sd_hostname is defined %}
+hostname: {{ sd_hostname }}
+manage_etc_hosts: true
+{% endif %}
+{% if raspi_timezone is defined %}
+timezone: {{ raspi_timezone }}
+{% endif %}
+
+users:
+  - name: {{ raspi_user }}
+    groups: users,adm,dialout,audio,netdev,video,plugdev,cdrom,games,input,gpio,spi,i2c,render,sudo
+    shell: /bin/bash
+    sudo: ALL=(ALL) NOPASSWD:ALL
+{% if default_password_encrypted is defined %}
+    lock_passwd: false
+    passwd: {{ default_password_encrypted | to_json }}
+{% else %}
+    lock_passwd: true
+{% endif %}
+    ssh_authorized_keys:
+      - {{ raspi_ssh_pubkey | to_json }}
+
+enable_ssh: true
+ssh_pwauth: {{ (default_password_encrypted is defined) | lower }}

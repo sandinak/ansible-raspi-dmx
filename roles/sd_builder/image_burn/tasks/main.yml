@@ -1,3 +1,7 @@
 ---
+- name: burning only works on macOS for now
+  assert:
+    that: ansible_distribution == 'MacOSX'
+    fail_msg: the SD builder uses diskutil, so it only runs on a Mac
+
 - import_tasks: macos.yml
-  # when: ansible_distribution == 'MacOSX'

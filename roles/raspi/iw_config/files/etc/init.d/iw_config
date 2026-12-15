@@ -6,4 +6,5 @@
 # Default-Start:     2 3 4 5
 # Default-Stop:
 # Short-Description: configures the wireless interface
-iwconfig wlan0 power off
+# turn off wifi power saving so the bond's wifi leg stays responsive
+/usr/sbin/iw dev wlan0 set power_save off
