@@ -1,5 +1,5 @@
 ---
-- name: set ARP sysctls for eth0 + wlan0 on one address
+- name: set ARP sysctls for eth0 + wlan0 on one subnet
   become: yes
   ansible.posix.sysctl:
     name: "{{ item.key }}"

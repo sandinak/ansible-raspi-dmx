@@ -45,10 +45,12 @@ ansible-playbook playbooks/sd_builder.yml -K -e sd_host=cs-2
 Run it again for each card. Useful options (`-e name=value`):
 - `sd_host`: a step or fixture name from the inventory (e.g. `cs-2`, `sceptre-1`).
   The card boots with that hostname and the host's `ipaddress` as a static
-  address on both eth0 and wifi (gateway: first address of `env_network`, or
-  `env_gateway`), so it is reachable where the inventory expects it. Wired is
-  preferred (route metric 100) and wifi takes over when the cable is out
-  (metric 600); there is no bond. Hosts with `fcserver_config` (steps) also
+  address on eth0 and its `wifi_ipaddress` on wifi (gateway: first address of
+  `env_network`, or `env_gateway`), so it is reachable where the inventory
+  expects it. Wifi addresses mirror the wired ones 128 higher (wired
+  172.18.1.70, wifi 172.18.1.198; see `inventory/global/group_vars/all/addressing.yml`).
+  Wired is preferred (route metric 100) and wifi takes over when the cable is
+  out (metric 600); there is no bond. Hosts with `fcserver_config` (steps) also
   get the Fadecandy server installed, configured and started on first boot.
 - `sd_hostname`: just a hostname, for a Pi that isn't in the inventory (DHCP)
 - `sd_disk`: the disk to burn, e.g. `disk4`, when more than one external disk is attached
@@ -69,12 +71,18 @@ ansible-playbook playbooks/build/steps.yml -l cs-2
 NetworkManager as set up on the card.
 
 ### Fadecandy on the card
-`steps.yml` builds fcserver on a Pi and saves a copy to
-`~/Documents/Images/fcserver-arm64` (or `-armhf`). When that file exists, the
-SD builder puts it on the card and the Pi installs it on first boot with no
-internet needed. Without it, the Pi clones and builds fcserver from GitHub on
-first boot, so it needs internet then; check `/var/log/cloud-init-output.log`
-on the Pi if fcserver isn't running.
+The SD builder copies a prebuilt fcserver onto step cards, and the Pi
+installs it on first boot with no internet needed. The binaries
+(`fcserver-arm64`, `fcserver-armhf`) are built on Debian Trixie by
+`.github/workflows/fcserver.yml` and published on this repo's
+[`fcserver` release](https://github.com/sandinak/ansible-raspi-dmx/releases/tag/fcserver);
+re-run that workflow from the Actions tab to rebuild. The builder downloads
+them to `~/Documents/Images` once and reuses them. `steps.yml` also saves the
+fcserver it finds on a Pi there.
+
+If no binary is available, the Pi clones and builds fcserver from GitHub on
+first boot instead, so it needs internet then; check
+`/var/log/cloud-init-output.log` on the Pi if fcserver isn't running.
 
 ## Checks
 Every pull request runs ```ansible-playbook --syntax-check``` on all playbooks

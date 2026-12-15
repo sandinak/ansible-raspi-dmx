@@ -29,6 +29,7 @@
       set_fact:
         _sd_hostname: "{{ sd_host }}"
         _sd_ipaddress: "{{ hostvars[sd_host].ipaddress | default('') }}"
+        _sd_wifi_ipaddress: "{{ hostvars[sd_host].wifi_ipaddress | default('') }}"
         _sd_network: "{{ hostvars[sd_host].env_network | default('') }}"
         _sd_gateway: "{{ hostvars[sd_host].env_gateway | default('') }}"
         _sd_fcserver_config: "{{ hostvars[sd_host].fcserver_config | default(none) }}"
@@ -38,6 +39,7 @@
   set_fact:
     _sd_hostname: "{{ sd_hostname | default('') }}"
     _sd_ipaddress: "{{ sd_ipaddress | default('') }}"
+    _sd_wifi_ipaddress: "{{ sd_wifi_ipaddress | default('') }}"
     _sd_network: "{{ sd_network | default(env_network | default('')) }}"
     _sd_gateway: "{{ sd_gateway | default('') }}"
 
@@ -53,6 +55,8 @@
       set_fact:
         _sd_address: >-
           {{ _sd_ipaddress | ansible.utils.ipaddr('address') }}/{{ _sd_network | ansible.utils.ipaddr('prefix') }}
+        _sd_wifi_address: >-
+          {{ (_sd_wifi_ipaddress if _sd_wifi_ipaddress | length > 0 else _sd_ipaddress) | ansible.utils.ipaddr('address') }}/{{ _sd_network | ansible.utils.ipaddr('prefix') }}
         # default gateway: first host of env_network
         _sd_gateway: >-
           {{ _sd_gateway if _sd_gateway | length > 0 else
@@ -61,6 +65,15 @@
 - name: fadecandy
   when: _sd_fcserver_config | default(none) is not none
   block:
+    - name: download fcserver-{{ _sd_dpkg_arch }} if it isn't cached
+      get_url:
+        url: "{{ fadecandy_release_url }}/fcserver-{{ _sd_dpkg_arch }}"
+        dest: "{{ fadecandy_binary_cache }}/fcserver-{{ _sd_dpkg_arch }}"
+        force: false
+        mode: "0755"
+      register: _sd_fcserver_download
+      failed_when: false
+
     - name: look for a cached fcserver build
       stat:
         path: "{{ fadecandy_binary_cache }}/fcserver-{{ _sd_dpkg_arch }}"
@@ -76,15 +89,16 @@
       when: not _sd_fcserver_bin.stat.exists
       debug:
         msg: >-
-          {{ fadecandy_binary_cache }}/fcserver-{{ _sd_dpkg_arch }} not found, so
-          the Pi builds fcserver from GitHub on first boot (needs internet).
-          Running steps.yml once against any step saves a copy for next time.
+          {{ fadecandy_binary_cache }}/fcserver-{{ _sd_dpkg_arch }} not found
+          and the download from {{ fadecandy_release_url }} failed
+          ({{ _sd_fcserver_download.msg | default('') }}), so the Pi builds
+          fcserver from GitHub on first boot (needs internet).
 
-- name: card will boot as {{ _sd_hostname | default('raspberrypi', true) }} {{ _sd_address | default('(dhcp)') }}
+- name: card will boot as {{ _sd_hostname | default('raspberrypi', true) }}
   debug:
-    msg: hostname={{ _sd_hostname | default('raspberrypi', true) }} address={{ _sd_address | default('dhcp') }} gateway={{ _sd_gateway | default('dhcp', true) }}
+    msg: hostname={{ _sd_hostname | default('raspberrypi', true) }} eth0={{ _sd_address | default('dhcp') }} wlan0={{ _sd_wifi_address | default('dhcp') }} gateway={{ _sd_gateway | default('dhcp', true) }}
 
-- name: write cloud-init {{ item }} to {{ sd_mountpoint }}
+- name: write cloud-init user-data and network-config to {{ sd_mountpoint }}
   template:
     src: "{{ item }}.j2"
     dest: "{{ sd_mountpoint }}/{{ item }}"

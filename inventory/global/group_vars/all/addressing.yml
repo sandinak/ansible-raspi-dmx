@@ -1,0 +1,7 @@
+---
+# Each Pi has a wired address (ipaddress, from its group's /27 block in
+# network.yml) and its own wifi address. The wifi address mirrors the wired
+# one in the upper half of env_network: wired 172.18.1.70 -> wifi
+# 172.18.1.198. Blocks 0-3 (.0-.127) are wired; .128-.255 are wifi.
+wifi_ip_offset: 128
+wifi_ipaddress: "{{ ipaddress | ansible.utils.ipmath(wifi_ip_offset) if ipaddress | default('', true) | length > 0 else '' }}"
