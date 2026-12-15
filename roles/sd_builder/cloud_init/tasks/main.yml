@@ -6,7 +6,9 @@
 #
 # -e sd_host=cs-2 preconfigures the card for that inventory host: its
 # hostname, and its static address (ipaddress) on wifi so Ansible can reach
-# it at the address in the inventory on first boot.
+# it at the address in the inventory on first boot. Its config.txt lines
+# (global.config_txt + config_txt, e.g. the gpio-ir-tx overlay for ir_towers)
+# go on the card too, so the hardware is set up from the first boot.
 - name: check {{ sd_mountpoint }} is a cloud-init image
   stat:
     path: "{{ sd_mountpoint }}/meta-data"
@@ -29,6 +31,9 @@
         _sd_ipaddress: "{{ hostvars[sd_host].ipaddress | default('') }}"
         _sd_network: "{{ hostvars[sd_host].env_network | default('') }}"
         _sd_gateway: "{{ hostvars[sd_host].env_gateway | default('') }}"
+        _sd_config_txt: >-
+          {{ (hostvars[sd_host].global.config_txt | default([]))
+             + (hostvars[sd_host].config_txt | default([])) }}
 
 - name: use settings from -e
   when: sd_host is not defined
@@ -66,4 +71,11 @@
   loop:
     - user-data
     - network-config
+
+- name: add {{ sd_host | default('') }} config.txt lines to {{ sd_mountpoint }}/config.txt
+  when: _sd_config_txt | default([]) | length > 0
+  blockinfile:
+    path: "{{ sd_mountpoint }}/config.txt"
+    marker: "# {mark} ansible-raspi-dmx sd_builder"
+    block: "{{ _sd_config_txt | join('\n') }}"
 ...

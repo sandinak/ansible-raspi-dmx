@@ -6,6 +6,7 @@ show:
     routers:
     sd_builder:
     props:
+    ir_towers:
 
 # groups
 props:
@@ -13,10 +14,29 @@ props:
     sceptres:
     steps:
 
+# Art-Net IR blasters for the candles (sandinak/ir-artnet-controller).
+# Art-Net nodes block: 172.18.1.32/27. ir_artnet_universe must match the
+# QLC+ output universe for each tower and stay clear of the steps' universes.
+ir_towers:
+  vars:
+    network: "{{env_network | ansible.utils.ipsubnet(27,1) }}"
+    ansible_ssh_host: "{{ ipaddress }}"
+    ansible_ssh_user: pi
+  hosts:
+    tower-1:
+      ipaddress: "{{network| ansible.utils.ipaddr(1)| ansible.utils.ipaddr('address')}}"
+      ir_artnet_universe: 8
+      ir_artnet_long_name: Downstage-left IR tower
+    tower-2:
+      ipaddress: "{{network| ansible.utils.ipaddr(2)| ansible.utils.ipaddr('address')}}"
+      ir_artnet_universe: 9
+      ir_artnet_long_name: Downstage-right IR tower
+
 raspi:
   children:
     sceptres:
     steps:
+    ir_towers:
 
 sceptres:
   hosts:

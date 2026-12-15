@@ -1,0 +1,66 @@
+---
+# Fleet role for the Art-Net IR blaster towers
+# (daemon: sandinak/ir-artnet-controller, vendored as the submodule
+# external/ir-artnet-controller -- run `git submodule update --init` once).
+#
+# Per-tower settings (universe, names) go in the inventory; the cue map is
+# ir_artnet_channels. Everything here can be overridden in group_vars/ir_towers
+# or host_vars.
+
+# where the daemon's sources come from on the machine running Ansible
+ir_artnet_src: "{{ role_path }}/../../external/ir-artnet-controller"
+
+# where it lives on the tower
+ir_artnet_dir: /opt/ir-artnet
+ir_artnet_user: "{{ raspi_user | default('pi') }}"
+
+# Raspberry Pi OS Bookworm/Trixie are PEP 668 externally-managed, so the daemon
+# runs from its own venv (built with --system-site-packages so apt's gpiozero /
+# pigpio stay visible).
+ir_artnet_venv: "{{ ir_artnet_dir }}/venv"
+ir_artnet_python: "{{ ir_artnet_venv }}/bin/python"
+
+# IR output
+ir_artnet_gpio_pin: 18                    # gpio-ir-tx pin -> MOSFET gate
+ir_artnet_lirc_device: /dev/lirc0
+ir_artnet_transmit_backend: ir-ctl        # ir-ctl (canonical) | pigpio
+ir_artnet_min_gap_ms: 60
+ir_artnet_boot_config: "{{ raspi_config_txt | default('/boot/firmware/config.txt') }}"
+
+# Enabling the gpio-ir-tx overlay needs a reboot to create /dev/lirc0. Cards
+# built with `sd_builder.yml -e sd_host=<tower>` already have the overlay, so
+# this only matters for Pis set up some other way.
+ir_artnet_allow_reboot: false
+
+# Art-Net identity. ir_artnet_universe MUST be set per tower in the inventory
+# and must match the QLC+ output universe for it.
+# ir_artnet_universe: 8
+ir_artnet_short_name: "{{ inventory_hostname }}"
+ir_artnet_long_name: "{{ inventory_hostname }} IR blaster"
+
+# IR code libraries: key -> .ir file, relative to the daemon's install dir
+# (the submodule's remotes/ directory is copied there).
+ir_artnet_ir_files:
+  candles: remotes/candles.ir
+
+# Cue map. Default is the two-channel candle personality that was field
+# tested from QLC+ on 2026-08-27 (config.candles-2ch.yaml in the daemon repo):
+#   ch1 FUNCTION  0 none, 1 On, 2 Off, 3 Candle, 4 Light, 5 Dim, 6 Brighten
+#   ch2 REPEAT    0 continuous while selected, N = send N times
+# Re-firing the same function needs ch1 to change (drop to 0 and back).
+ir_artnet_channels:
+  - mode: selector
+    name: IR
+    select_channel: 1
+    count_channel: 2
+    max_hz: 8
+    floor: 1
+    repeats: 1
+    table:
+      1: "candles:On"
+      2: "candles:Off"
+      3: "candles:Candle"
+      4: "candles:Light"
+      5: "candles:Dim"
+      6: "candles:Brighten"
+...

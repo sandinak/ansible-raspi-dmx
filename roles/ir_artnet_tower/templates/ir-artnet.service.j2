@@ -1,0 +1,20 @@
+# MANAGED BY ANSIBLE (ansible-raspi-dmx, role ir_artnet_tower)
+[Unit]
+Description=Art-Net IR blaster (tower)
+After=network-online.target
+Wants=network-online.target
+{% if ir_artnet_transmit_backend == 'pigpio' %}
+Requires=pigpiod.service
+After=pigpiod.service
+{% endif %}
+
+[Service]
+Type=simple
+User={{ ir_artnet_user }}
+WorkingDirectory={{ ir_artnet_dir }}
+ExecStart={{ ir_artnet_python }} -m ir_artnet --config {{ ir_artnet_dir }}/config.yaml
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

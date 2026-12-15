@@ -1,0 +1,19 @@
+---
+# Art-Net IR blaster towers (sandinak/ir-artnet-controller, vendored in
+# external/ir-artnet-controller). Run raspi.yml on them first.
+#
+#   git submodule update --init
+#   ansible-playbook playbooks/build/ir_towers.yml
+#
+# Towers whose card wasn't built with `sd_builder.yml -e sd_host=<tower>` need
+# a reboot for /dev/lirc0 on the first run: add -e ir_artnet_allow_reboot=true.
+- name: Configure a raspi as an Art-Net IR blaster tower
+  hosts: ir_towers
+  tags:
+    - ir_towers
+  gather_facts: yes
+  # a bad cue map fails every tower before any of them is changed
+  any_errors_fatal: true
+  roles:
+    - ir_artnet_tower
+...

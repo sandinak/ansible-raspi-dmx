@@ -26,6 +26,7 @@ ansible-playbook playbooks/build/all.yml
 ansible-playbook playbooks/build/raspi.yml
 ansible-playbook playbooks/build/steps.yml
 ansible-playbook playbooks/build/sceptre.yml
+ansible-playbook playbooks/build/ir_towers.yml
 ansible-playbook playbooks/build/dmx_followspot.yml
 ```
 
@@ -43,10 +44,13 @@ Needs `xz` (`brew install xz`) and an SSH key in `~/.ssh/id_ed25519.pub` or
 ansible-playbook playbooks/sd_builder.yml -K -e sd_host=cs-2
 ```
 Run it again for each card. Useful options (`-e name=value`):
-- `sd_host`: a step or fixture name from the inventory (e.g. `cs-2`, `sceptre-1`).
-  The card boots with that hostname and the host's `ipaddress` as a static
-  address on wifi (gateway: first address of `env_network`, or `env_gateway`),
-  so it is reachable where the inventory expects it.
+- `sd_host`: a step or fixture name from the inventory (e.g. `cs-2`, `sceptre-1`,
+  `tower-1`). The card boots with that hostname and the host's `ipaddress` as a
+  static address on wifi (gateway: first address of `env_network`, or
+  `env_gateway`), so it is reachable where the inventory expects it. The host's
+  `config_txt` lines (plus `global.config_txt`) are added to the card's
+  `config.txt`, so overlays such as the IR towers' `gpio-ir-tx` are live on
+  first boot.
 - `sd_hostname`: just a hostname, for a Pi that isn't in the inventory (DHCP)
 - `sd_disk`: the disk to burn, e.g. `disk4`, when more than one external disk is attached
 - `sd_image_path`: burn an image you already have instead of downloading
@@ -65,6 +69,38 @@ ansible-playbook playbooks/build/steps.yml -l cs-2
 `raspi.yml` turns off cloud-init after first boot, and the bonding role
 switches networking from NetworkManager to ifupdown for the eth0/wlan0 bond,
 then reboots.
+
+## IR blaster towers
+The towers that fire the candles' IR remote from Art-Net run
+[ir-artnet-controller](https://github.com/sandinak/ir-artnet-controller),
+vendored here as the submodule `external/ir-artnet-controller`. Fetch it once
+(and after pulling a new pin) with:
+```
+git submodule update --init
+```
+Towers are the `ir_towers` group in `inventory/show/show.yml` (Art-Net node
+block, 172.18.1.32/27). Each needs `ir_artnet_universe`, matching its QLC+
+output universe. The cue map is `ir_artnet_channels`; the default in
+`roles/ir_artnet_tower/defaults/main.yml` is the field-tested two-channel
+candle patch (ch1 function, ch2 repeat). Build a card and provision:
+```
+ansible-playbook playbooks/sd_builder.yml -K -e sd_host=tower-1
+# after it boots
+ansible-playbook playbooks/build/raspi.yml -l tower-1
+ansible-playbook playbooks/build/ir_towers.yml -l tower-1
+```
+`ir_towers.yml` first renders each tower's config and loads it with the
+daemon on your machine, so a cue that names a missing IR code fails before
+any tower is touched. It installs the daemon in a venv under `/opt/ir-artnet`
+as the `ir-artnet` service. Cards built with `sd_host` already have the
+`gpio-ir-tx` overlay; for any other Pi add `-e ir_artnet_allow_reboot=true`
+the first time so `/dev/lirc0` appears.
+
+To move to a newer daemon:
+```
+git -C external/ir-artnet-controller pull origin main
+git add external/ir-artnet-controller
+```
 
 ## Checks
 Every pull request runs ```ansible-playbook --syntax-check``` on all playbooks
