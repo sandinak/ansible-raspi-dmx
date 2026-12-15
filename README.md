@@ -82,7 +82,7 @@ the builder downloads them to `~/Documents/Images` once and reuses them.
 `bin/build_fcserver.sh` does the build. Upstream `scanlime/fadecandy` and
 the repos its submodules pointed at are gone from GitHub, so it builds
 `sandinak/fadecandy` with libusb, libwebsockets and rapidjson from their
-official upstreams, plus a small patch for the newer rapidjson
+official upstreams, plus a small patch for the newer rapidjson API
 (`files/fadecandy/rapidjson-1.1.patch`). Re-run the workflow from the Actions
 tab to rebuild.
 

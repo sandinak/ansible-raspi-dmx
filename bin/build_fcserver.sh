@@ -8,7 +8,8 @@
 # taken from their official upstreams:
 #   libusbx       -> libusb/libusb v1.0.18 (libusbx merged back into libusb)
 #   libwebsockets -> warmcat/libwebsockets at the commit fadecandy pinned
-#   rapidjson     -> Tencent/rapidjson v1.1.0, plus files/fadecandy/
+#   rapidjson     -> Tencent/rapidjson (master as of 2026; v1.1.0 doesn't
+#                    build with GCC 14), plus files/fadecandy/
 #                    rapidjson-1.1.patch (fadecandy used a patched 0.1x copy)
 #
 # Needs: git, make, a C/C++ compiler, python3 (as python).
@@ -24,7 +25,7 @@ FADECANDY_REPO=${FADECANDY_REPO:-https://github.com/sandinak/fadecandy}
 FADECANDY_REF=${FADECANDY_REF:-master}
 LIBUSB_REF=v1.0.18
 LWS_COMMIT=8028bdf25c2780ec4d931b195fea70e4e8269125
-RAPIDJSON_REF=v1.1.0
+RAPIDJSON_COMMIT=297637bc0a0f00dc504dbc1a47ebdaa577f8ae19
 
 git clone -q "$FADECANDY_REPO" "$work/fadecandy"
 git -C "$work/fadecandy" checkout -q "$FADECANDY_REF"
@@ -38,7 +39,9 @@ git init -q "$server/libwebsockets"
 git -C "$server/libwebsockets" fetch -q --depth 1 https://github.com/warmcat/libwebsockets "$LWS_COMMIT"
 git -C "$server/libwebsockets" checkout -q FETCH_HEAD
 
-git clone -q --depth 1 --branch "$RAPIDJSON_REF" https://github.com/Tencent/rapidjson "$work/rapidjson"
+git init -q "$work/rapidjson"
+git -C "$work/rapidjson" fetch -q --depth 1 https://github.com/Tencent/rapidjson "$RAPIDJSON_COMMIT"
+git -C "$work/rapidjson" checkout -q FETCH_HEAD
 cp -r "$work/rapidjson/include/rapidjson" "$server/rapidjson"
 
 git -C "$work/fadecandy" apply "$here/files/fadecandy/rapidjson-1.1.patch"
