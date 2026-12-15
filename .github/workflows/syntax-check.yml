@@ -1,0 +1,35 @@
+name: syntax-check
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  syntax-check:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        inventory: [home, show]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Ansible
+        run: pip install ansible netaddr
+
+      - name: Syntax-check every playbook
+        env:
+          ANSIBLE_INVENTORY: inventory/global,inventory/${{ matrix.inventory }}
+        run: |
+          status=0
+          while IFS= read -r -d '' playbook; do
+            echo "::group::${playbook}"
+            ansible-playbook --syntax-check "${playbook}" || status=1
+            echo "::endgroup::"
+          done < <(find playbooks -name '*.yml' -print0 | sort -z)
+          exit ${status}

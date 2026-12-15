@@ -25,16 +25,12 @@
   block:
     - name: check for mount
       shell: mount | grep -q {{disk_device_name}}
-      args:
-        warn: false
       register: _mount_grep
       failed_when: _mount_grep.rc == 0 
   rescue:
     - name: force unmount disk {{disk_device_name}}
       become: yes
       shell: diskutil unmountDisk force {{disk_device_name}}
-      args:
-        warn: false
 
 - name: burn image {{iso_path}} -> /dev/r{{disk_device_name}}
   tags: burn
@@ -43,15 +39,11 @@
     if={{iso_path}} 
     of=/dev/r{{disk_device_name}}
     bs=512k
-  args:
-    warn: false
 
 - name: wait for mount
   block: 
     - name: checking for mount of {{disk_device_name }}
       shell: mount | grep {{disk_device_name}}
-      args:
-        warn: false
       register: _mount_grep 
       until: _mount_grep.rc == 0 
       retries: 10
@@ -67,8 +59,6 @@
     awk -F'on' '{ print $2 }' |
     sed 's/\ [()].*//' | 
     tr -d ' '
-  args:
-    warn: false
   register: _mountpoint
 
 - name: setting sd_mountpoint to {{_mountpoint.stdout}}
