@@ -48,38 +48,40 @@ sceptres:
     sceptre-1:
 
 steps:
+  # 4x3 grid, same last octet on LIGHTS and CONTROL:
+  #   DS-1..4 = .201-.204 (downstage), CS-1..4 = .211-.214, US-1..4 = .221-.224
   vars:
-    network: "{{env_network | ansible.utils.ipsubnet(27,2) }}"
+    network: "{{ env_network }}"
     ansible_ssh_host: "{{ ipaddress }}"
     ansible_ssh_user: pi
     ola_port: 0
   hosts:
     ds-1:
-      ipaddress: "{{ network | ansible.utils.ipaddr('network') | ansible.utils.ipmath(0) }}"
+      ipaddress: "{{ network | ansible.utils.ipaddr('network') | ansible.utils.ipmath(201) }}"
     ds-2:
-      ipaddress: "{{ network | ansible.utils.ipaddr('network') | ansible.utils.ipmath(1) }}"
+      ipaddress: "{{ network | ansible.utils.ipaddr('network') | ansible.utils.ipmath(202) }}"
     ds-3:
-      ipaddress: "{{ network | ansible.utils.ipaddr('network') | ansible.utils.ipmath(2) }}"
+      ipaddress: "{{ network | ansible.utils.ipaddr('network') | ansible.utils.ipmath(203) }}"
     ds-4:
-      ipaddress: "{{ network | ansible.utils.ipaddr('network') | ansible.utils.ipmath(3) }}"
-  
-    cs-1a:
-      ipaddress: "{{ network | ansible.utils.ipaddr('network') | ansible.utils.ipmath(4) }}"
-    cs-1b:
-      ipaddress: "{{ network | ansible.utils.ipaddr('network') | ansible.utils.ipmath(5) }}"
+      ipaddress: "{{ network | ansible.utils.ipaddr('network') | ansible.utils.ipmath(204) }}"
+
+    cs-1:
+      ipaddress: "{{ network | ansible.utils.ipaddr('network') | ansible.utils.ipmath(211) }}"
     cs-2:
-      ipaddress: "{{ network | ansible.utils.ipaddr('network') | ansible.utils.ipmath(6) }}"
+      ipaddress: "{{ network | ansible.utils.ipaddr('network') | ansible.utils.ipmath(212) }}"
     cs-3:
-      ipaddress: "{{ network | ansible.utils.ipaddr('network') | ansible.utils.ipmath(7) }}"
-    cs-4a:
-      ipaddress: "{{ network | ansible.utils.ipaddr('network') | ansible.utils.ipmath(8) }}"
-    cs-4b:
-      ipaddress: "{{ network | ansible.utils.ipaddr('network') | ansible.utils.ipmath(9) }}"
+      ipaddress: "{{ network | ansible.utils.ipaddr('network') | ansible.utils.ipmath(213) }}"
+    cs-4:
+      ipaddress: "{{ network | ansible.utils.ipaddr('network') | ansible.utils.ipmath(214) }}"
 
     us-1:
-      ipaddress: "{{ network | ansible.utils.ipaddr('network') | ansible.utils.ipmath(10) }}"
+      ipaddress: "{{ network | ansible.utils.ipaddr('network') | ansible.utils.ipmath(221) }}"
     us-2:
-      ipaddress: "{{ network | ansible.utils.ipaddr('network') | ansible.utils.ipmath(11) }}"
+      ipaddress: "{{ network | ansible.utils.ipaddr('network') | ansible.utils.ipmath(222) }}"
+    us-3:
+      ipaddress: "{{ network | ansible.utils.ipaddr('network') | ansible.utils.ipmath(223) }}"
+    us-4:
+      ipaddress: "{{ network | ansible.utils.ipaddr('network') | ansible.utils.ipmath(224) }}"
 
 routers:
   hosts:

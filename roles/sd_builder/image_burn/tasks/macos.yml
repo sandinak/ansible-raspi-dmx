@@ -29,6 +29,16 @@
   changed_when: false
   failed_when: "'external' not in _disk_info.stdout"
 
+# guard against typing the wrong disk: SD cards are small, backup drives are not
+- name: check /dev/{{ disk_device_name }} is SD-card sized (<= {{ sd_max_disk_gb | default(256) }} GB)
+  tags: always
+  shell: diskutil info /dev/{{ disk_device_name }} | sed -n 's/.*Disk Size:.*(\([0-9]*\) Bytes).*/\1/p'
+  register: _disk_bytes
+  changed_when: false
+  failed_when: >-
+    _disk_bytes.stdout | length == 0 or
+    _disk_bytes.stdout | int > (sd_max_disk_gb | default(256) | int) * 1000000000
+
 - name: unmount /dev/{{ disk_device_name }}
   tags:
     - unmount
