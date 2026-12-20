@@ -111,6 +111,14 @@
     - user-data
     - network-config
 
+# A new id makes cloud-init run its first-boot setup again, so rewriting the
+# files on a card that has already booted takes effect.
+- name: set a new cloud-init instance-id
+  lineinfile:
+    path: "{{ sd_mountpoint }}/meta-data"
+    regexp: '^instance-id:'
+    line: "instance-id: {{ _sd_hostname | default('raspberrypi', true) }}-{{ ansible_date_time.epoch }}"
+
 - name: add {{ sd_host | default('') }} config.txt lines to {{ sd_mountpoint }}/config.txt
   when: _sd_config_txt | default([]) | length > 0
   blockinfile:

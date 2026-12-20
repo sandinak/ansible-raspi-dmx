@@ -3,8 +3,10 @@
 # its own address; see inventory/global/group_vars/all/addressing.yml.
 network:
   version: 2
+  # Only valid at this level: cloud-init 25.2 crashes on a renderer inside
+  # ethernets/wifis, before it creates the pi user or sets an address.
+  renderer: NetworkManager
   ethernets:
-    renderer: NetworkManager
     eth0:
 {% if _sd_address | length > 0 %}
       dhcp4: false
@@ -27,7 +29,6 @@ network:
       optional: true
 {% if _sd_wifi_ssid | length > 0 %}
   wifis:
-    renderer: NetworkManager
     wlan0:
 {% if _sd_wifi_address | length > 0 %}
       dhcp4: false
