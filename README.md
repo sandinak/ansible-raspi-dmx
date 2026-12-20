@@ -71,7 +71,7 @@ is set (home). Add the CONTROL password to the show secrets, vaulted, e.g.
 from a Mac that knows the network:
 ```
 security find-generic-password -D "AirPort network password" -a CONTROL -w \
-  | ansible-vault encrypt_string --stdin-name wifi_control_psk \
+  | tr -d '\n' | ansible-vault encrypt_string --stdin-name wifi_control_psk \
   >> inventory/show/group_vars/all/secrets.yml
 ```
 Set `control_network` (and `control_gateway` if the router isn't the first
