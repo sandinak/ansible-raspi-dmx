@@ -1,0 +1,69 @@
+---
+# Put OLA on the card: its packages, this host's config and the patch from
+# ola_step_universes. files/install-ola.sh installs them on first boot. The
+# config matches what roles/ola/olad/configure and playbooks/build/steps.yml
+# set up over the network.
+- name: download ola-debs-{{ _sd_dpkg_arch }}.tar if it isn't cached
+  get_url:
+    url: "{{ ola_debs_release_url }}/ola-debs-{{ _sd_dpkg_arch }}.tar"
+    dest: "{{ ola_debs_cache }}/ola-debs-{{ _sd_dpkg_arch }}.tar"
+    force: false
+    mode: "0644"
+  register: _sd_ola_download
+  failed_when: false
+
+- name: look for cached OLA packages
+  stat:
+    path: "{{ ola_debs_cache }}/ola-debs-{{ _sd_dpkg_arch }}.tar"
+  register: _sd_ola_debs
+
+- name: OLA packages are needed for {{ sd_host }}
+  assert:
+    that: _sd_ola_debs.stat.exists
+    fail_msg: >-
+      {{ _sd_ola_debs.stat.path | default(ola_debs_cache ~ '/ola-debs-' ~ _sd_dpkg_arch ~ '.tar') }}
+      not found and the download from {{ ola_debs_release_url }} failed
+      ({{ _sd_ola_download.msg | default('') }}).
+
+- name: make {{ sd_mountpoint }}/ola
+  file:
+    path: "{{ sd_mountpoint }}/ola/etc"
+    state: directory
+
+- name: copy OLA packages and installer to the card
+  copy:
+    src: "{{ item.src }}"
+    dest: "{{ sd_mountpoint }}/ola/{{ item.dest }}"
+  loop:
+    - { src: "{{ _sd_ola_debs.stat.path }}", dest: ola-debs.tar }
+    - { src: install-ola.sh, dest: install-ola.sh }
+  loop_control:
+    label: "{{ item.dest }}"
+
+- name: write olad.service and ola-prestart
+  vars:
+    ola_wait_ip: "{{ hostvars[sd_host].ipaddress | default('', true) }}"
+    ola_ftdi_universe: "{{ hostvars[sd_host].ola_ftdi_universe | default('') }}"
+  template:
+    src: "{{ role_path }}/../../ola/olad/configure/templates/{{ item }}.j2"
+    dest: "{{ sd_mountpoint }}/ola/{{ item }}"
+  loop:
+    - olad.service
+    - ola-prestart
+
+# every plugin gets a file, so only the ones in ola_plugins are on
+- name: write OLA plugin config
+  copy:
+    dest: "{{ sd_mountpoint }}/ola/etc/ola-{{ item }}.conf"
+    content: "{{ _sd_ola_plugins[item].config | join('\n') if item in _sd_ola_plugins else 'enabled = false' }}\n"
+  loop: "{{ _ola_all_plugins | union(_sd_ola_plugins.keys() | list) }}"
+
+- name: write OLA server name and patch
+  template:
+    src: "{{ item }}.j2"
+    dest: "{{ sd_mountpoint }}/ola/etc/{{ item }}"
+  loop:
+    - ola-server.conf
+    - ola-universe.conf
+    - ola-port.conf
+...

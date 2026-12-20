@@ -8,8 +8,14 @@
 # The SD builder normally puts fcserver on the card already; this covers
 # Pis set up any other way. The binary comes from this repo's "fcserver"
 # release (see bin/build_fcserver.sh).
+- name: check for {{ fadecandy.bin }}
+  stat:
+    path: "{{ fadecandy.bin }}"
+  register: _fcserver_installed
+
 - name: install fcserver-{{ _dpkg_arch.stdout }} in {{ fadecandy.bin }}
   become: yes
+  when: not _fcserver_installed.stat.exists
   get_url:
     url: "{{ fadecandy_release_url }}/fcserver-{{ _dpkg_arch.stdout }}"
     dest: "{{ fadecandy.bin }}"

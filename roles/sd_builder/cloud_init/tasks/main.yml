@@ -8,7 +8,8 @@
 # hostname, ipaddress on eth0 (LIGHTS) and wifi_ipaddress on the CONTROL
 # wifi (see inventory/global/group_vars/all/addressing.yml). If the host has fcserver_config (steps), the
 # card also gets the Fadecandy server (prebuilt, from this repo's fcserver
-# release), its config and service, and starts it on first boot.
+# release), its config and service, and starts it on first boot. If it has
+# ola_step_universes (steps), the card gets OLA the same way, see ola.yml.
 # Its config.txt lines (global.config_txt + config_txt, e.g. the gpio-ir-tx
 # overlay for ir_towers) go on the card too.
 - name: check {{ sd_mountpoint }} is a cloud-init image
@@ -34,6 +35,7 @@
           {{ (hostvars[sd_host].global.config_txt | default([]))
              + (hostvars[sd_host].config_txt | default([])) }}
         _sd_fcserver_config: "{{ hostvars[sd_host].fcserver_config | default(none) }}"
+        _sd_ola_plugins: "{{ hostvars[sd_host].ola_plugins if 'ola_step_universes' in hostvars[sd_host] else {} }}"
 
 - name: use settings from -e
   when: sd_host is not defined
@@ -95,6 +97,10 @@
           and the download from {{ fadecandy_release_url }} failed
           ({{ _sd_fcserver_download.msg | default('') }}). The card gets the
           Fadecandy config but no fcserver; steps.yml installs it later.
+
+- name: ola
+  when: _sd_ola_plugins | default({}) | length > 0
+  include_tasks: ola.yml
 
 - name: card will boot as {{ _sd_hostname | default('raspberrypi', true) }}
   debug:

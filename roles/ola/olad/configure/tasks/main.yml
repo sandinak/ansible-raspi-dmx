@@ -10,15 +10,27 @@
     src: ola-server.conf.j2
     dest: /etc/ola/ola-server.conf
 
-- name: configure startup
+- name: install the script olad runs before it starts
   become: yes
-  copy: 
-    src: etc/systemd/system/olad.service
-    dest: /etc/systemd/system/olad.service
-    mode: 0644
+  template:
+    src: ola-prestart.j2
+    dest: /usr/local/sbin/ola-prestart
+    mode: "0755"
     owner: root
     group: root
-  notify: kick systemd
+  notify: restart ola
+
+- name: configure startup
+  become: yes
+  template:
+    src: olad.service.j2
+    dest: /etc/systemd/system/olad.service
+    mode: "0644"
+    owner: root
+    group: root
+  notify:
+    - kick systemd
+    - restart ola
   
 - name: configure_plugins
   include_tasks: plugin.yml

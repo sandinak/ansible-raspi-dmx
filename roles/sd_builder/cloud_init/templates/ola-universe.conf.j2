@@ -1,0 +1,4 @@
+{% for name in hostvars[sd_host].ola_step_universes | default([]) %}
+uni_{{ (hostvars[sd_host].oid | int) + loop.index0 }}_merge = LTP
+uni_{{ (hostvars[sd_host].oid | int) + loop.index0 }}_name = {{ name }}
+{% endfor %}
