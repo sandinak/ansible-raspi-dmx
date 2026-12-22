@@ -4,6 +4,13 @@ fadecandy_binary_cache: "{{ lookup('env', 'HOME') }}/Documents/Images"
 # prebuilt fcserver-arm64 / fcserver-armhf, published by .github/workflows/fcserver.yml
 fadecandy_release_url: https://github.com/sandinak/ansible-raspi-dmx/releases/download/fcserver
 
+# OLA and the packages it needs, published by .github/workflows/ola-debs.yml
+ola_debs_cache: "{{ fadecandy_binary_cache }}"
+ola_debs_release_url: https://github.com/sandinak/ansible-raspi-dmx/releases/download/ola-debs
+
+# OLA switches on most plugins by default; same list as roles/ola/olad/configure
+_ola_all_plugins: "{{ (lookup('file', role_path ~ '/../../ola/olad/configure/defaults/main.yml') | from_yaml)._ola_plugins }}"
+
 # Debian architecture of the image being burned
 _sd_dpkg_arch: "{{ 'arm64' if 'arm64' in (sd_image_path | default(raspios_image_url | default('arm64'))) else 'armhf' }}"
 

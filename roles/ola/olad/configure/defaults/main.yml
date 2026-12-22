@@ -6,6 +6,12 @@ ola_opc_ip: 127.0.0.1
 
 ola_packages:
   - ola
+
+# olad waits for this address before it starts; empty means any address
+ola_wait_ip: "{{ ipaddress | default('', true) }}"
+
+# universe for FTDI DMX dongles, patched when olad starts. Set it in group_vars.
+# ola_ftdi_universe: 0
   
 _ola_plugins:
   - artnet

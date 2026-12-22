@@ -1,0 +1,16 @@
+[Unit]
+Description=Open Lighting Architecture Daemon
+After=network.target fcserver.service
+
+[Service]
+# Art-Net gives up if olad starts before the network is up, so wait for it.
+ExecStartPre=/usr/local/sbin/ola-prestart
+TimeoutStartSec=infinity
+ExecStart=/usr/bin/olad  --config /etc/ola
+StandardOutput=inherit
+StandardError=inherit
+Restart=always
+User=olad
+
+[Install]
+WantedBy=multi-user.target

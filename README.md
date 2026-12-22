@@ -52,7 +52,8 @@ Run it again for each card. Useful options (`-e name=value`):
   on LIGHTS and .70 on `control_network` (see
   `inventory/global/group_vars/all/addressing.yml`). Until `control_network`
   is set, wifi uses DHCP. There is no bond. Hosts with `fcserver_config` (steps) also
-  get the Fadecandy server installed, configured and started on first boot.
+  get the Fadecandy server and OLA installed, configured and started on first
+  boot.
   The host's `config_txt` lines (plus `global.config_txt`) are added to the
   card's `config.txt`, so overlays such as the IR towers' `gpio-ir-tx` are
   live on first boot.
@@ -71,7 +72,7 @@ is set (home). Add the CONTROL password to the show secrets, vaulted, e.g.
 from a Mac that knows the network:
 ```
 security find-generic-password -D "AirPort network password" -a CONTROL -w \
-  | ansible-vault encrypt_string --stdin-name wifi_control_psk \
+  | tr -d '\n' | ansible-vault encrypt_string --stdin-name wifi_control_psk \
   >> inventory/show/group_vars/all/secrets.yml
 ```
 Set `control_network` (and `control_gateway` if the router isn't the first
@@ -82,8 +83,27 @@ Once the Pis are on the network, provision them:
 ansible-playbook playbooks/build/raspi.yml -l cs-2
 ansible-playbook playbooks/build/steps.yml -l cs-2
 ```
+`raspi.yml` needs internet on the Pi. `steps.yml` doesn't on a card-built step,
+and is only needed to change its config later.
 `raspi.yml` turns off cloud-init after first boot. Networking stays with
 NetworkManager as set up on the card.
+
+### OLA on the card
+Step cards also carry OLA, its config and the patch: Art-Net in to the
+Fadecandy for each name in `ola_step_universes`, and the first universe to
+any FTDI DMX dongle. The Pi installs it on first boot with no internet, so a
+step works without running `steps.yml`. The log is
+`/var/log/cloud-init-output.log` on the Pi.
+
+The packages (`ola-debs-arm64.tar`, `ola-debs-armhf.tar`) are packed by
+`.github/workflows/ola-debs.yml` and published on this repo's `ola-debs`
+release; the builder downloads them to `~/Documents/Images` once and reuses
+them. Delete the cached file to get newer ones.
+
+olad waits for the Pi's LIGHTS address before it starts, because Art-Net
+doesn't recover if the network comes up later. With no LIGHTS cable,
+`systemctl status olad` stays at `activating`. A dongle plugged in while the
+Pi is running is picked up by `sudo systemctl restart olad`.
 
 ### Fadecandy on the card
 The SD builder copies a prebuilt fcserver onto step cards, with its config

@@ -1,0 +1,77 @@
+name: ola-debs
+
+# Packs OLA's Debian Trixie packages with bin/fetch_ola_debs.sh for Raspberry
+# Pi OS, 64-bit (arm64) and 32-bit (armhf). Pushes to master publish them on
+# the "ola-debs" release, where the SD builder downloads them so new cards
+# come up with OLA without internet on the Pi.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - .github/workflows/ola-debs.yml
+      - bin/fetch_ola_debs.sh
+  pull_request:
+    paths:
+      - .github/workflows/ola-debs.yml
+      - bin/fetch_ola_debs.sh
+
+jobs:
+  fetch:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+            platform: linux/arm64
+          - arch: armhf
+            runner: ubuntu-24.04
+            platform: linux/arm/v7
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - name: set up qemu
+        if: matrix.arch == 'armhf'
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm
+
+      - uses: actions/checkout@v4
+
+      - name: fetch packages in debian:trixie (${{ matrix.platform }})
+        run: |
+          docker run --rm --platform ${{ matrix.platform }} \
+            -v "$PWD:/repo" -w /repo \
+            debian:trixie bin/fetch_ola_debs.sh out/ola-debs-${{ matrix.arch }}.tar
+          ls -l out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ola-debs-${{ matrix.arch }}
+          path: out/ola-debs-${{ matrix.arch }}.tar
+
+  release:
+    needs: fetch
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+
+      - name: publish to the ola-debs release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          notes="OLA and the Debian Trixie packages it needs, by ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          if ! gh release view ola-debs >/dev/null 2>&1; then
+            gh release create ola-debs --title "OLA packages for Raspberry Pi OS" --notes "$notes" --latest=false
+          else
+            gh release edit ola-debs --notes "$notes"
+          fi
+          gh release upload ola-debs out/ola-debs-arm64.tar out/ola-debs-armhf.tar --clobber

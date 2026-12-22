@@ -2,6 +2,17 @@
 # set the default OID .. this should always be 0 for any fixture
 oid: 0
 
+# FTDI DMX dongle output
+ola_ftdi_universe: "{{ oid }}"
+
+# Art-Net port N -> universe -> Open Pixel Control channel N. The SD builder
+# writes these onto the card; playbooks/build/steps.yml patches the same four.
+ola_step_universes:
+  - Step Row 1/2
+  - Step Row 3/4
+  - Step Row 5/6
+  - Step Row 7/8
+
 ola_plugins:
   artnet:
     config:
@@ -9,9 +20,11 @@ ola_plugins:
       - always_broadcast=yes
       - long_name={{inventory_hostname}} Step 
       - short_name={{inventory_hostname}}
+      # stay on LIGHTS; wifi can come up first
+      - ip={{ ipaddress }}
 
-  # FTDI USB-DMX dongle (Enttec Open DMX style). Patched as an output on the
-  # first universe (oid) by playbooks/build/steps.yml when a dongle is present.
+  # FTDI USB-DMX dongle (Enttec Open DMX style). Patched as an output on
+  # ola_ftdi_universe each time olad starts.
   ftdidmx:
     config:
       - enabled=true

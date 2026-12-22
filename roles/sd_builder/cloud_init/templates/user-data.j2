@@ -35,11 +35,14 @@ write_files:
     permissions: "0644"
     content: {{ lookup('file', role_path ~ '/../../fadecandy/files/etc/systemd/system/fcserver.service') | to_json }}
 {% endif %}
-{% if _fc is not none %}
+{% set _ola = _sd_ola_plugins | default({}) | length > 0 %}
+{% if _fc is not none or _ola %}
 
-# Fadecandy: install the fcserver the SD builder copied to the boot
-# partition and start it. Output goes to /var/log/cloud-init-output.log.
+# Install what the SD builder copied to the boot partition; no internet
+# needed. Output goes to /var/log/cloud-init-output.log.
 runcmd:
+{% endif %}
+{% if _fc is not none %}
   - - sh
     - -c
     - |
@@ -49,4 +52,7 @@ runcmd:
         install -m 0755 /boot/firmware/fcserver /usr/local/bin/fcserver
         systemctl start fcserver
       fi
+{% endif %}
+{% if _ola %}
+  - [sh, /boot/firmware/ola/install-ola.sh]
 {% endif %}

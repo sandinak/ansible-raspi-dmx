@@ -1,0 +1,7 @@
+{# <plugin id>-<device>-<I or O>-<port> = <universe>: 2 is Art-Net, 21 is Open Pixel Control #}
+{% set _h = hostvars[sd_host] %}
+{% for name in _h.ola_step_universes | default([]) %}
+2-1-I-{{ loop.index0 }} = {{ (_h.oid | int) + loop.index0 }}
+2-1-I-{{ loop.index0 }}_priority_value = 100
+21-{{ _h.ipaddress }}:{{ _h.ola_opc_port }}-O-{{ loop.index0 }} = {{ (_h.oid | int) + loop.index0 }}
+{% endfor %}

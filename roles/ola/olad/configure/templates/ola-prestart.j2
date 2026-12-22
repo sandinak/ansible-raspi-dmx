@@ -1,0 +1,23 @@
+#!/bin/sh
+# Run by olad.service before olad starts. Managed by ansible-raspi-dmx.
+
+# Wait for this node's own address ({{ ola_wait_ip | default('any IPv4 address', true) }}), however long
+# the cable or switch takes.
+until ip -4 -o addr show scope global | grep -qF 'inet {{ ola_wait_ip ~ '/' if ola_wait_ip | default('', true) | length > 0 else '' }}'; do
+  sleep 1
+done
+{% if ola_ftdi_universe is defined and ola_ftdi_universe | string | length > 0 %}
+
+# Patch every FTDI DMX dongle that isn't patched yet to universe {{ ola_ftdi_universe }}. OLA
+# names the port after the dongle's serial number: 13 is the FTDI plugin, and
+# its output is port 1.
+conf=/etc/ola/ola-port.conf
+for dev in /sys/bus/usb/devices/*; do
+  [ "$(cat "$dev/idVendor" 2>/dev/null)" = 0403 ] || continue
+  [ "$(cat "$dev/idProduct" 2>/dev/null)" = 6001 ] || continue
+  serial=$(cat "$dev/serial" 2>/dev/null)
+  [ -n "$serial" ] || continue
+  grep -qsF "13-$serial-O-1 = " "$conf" || echo "13-$serial-O-1 = {{ ola_ftdi_universe }}" >> "$conf"
+done
+{% endif %}
+exit 0

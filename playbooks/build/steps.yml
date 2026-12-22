@@ -99,37 +99,18 @@
       ola_port: '3'
       universe: "{{ola_universe_id + 3}}"
 
-- name: Patch FTDI DMX output on step controllers
+# FTDI DMX dongles are patched by ola-prestart (role ola/olad/configure) each
+# time olad starts, so one plugged in later only needs a restart of olad.
+- name: Restart olad to patch FTDI DMX dongles
   hosts: steps
   tags:
     - steps
     - patch
     - ftdi
   become: yes
-  vars:
-    ola_universe_id: "{{oid}}"
-  pre_tasks:
-    # only patch when a dongle is plugged in, so hosts without one don't fail
-    - name: look for an FTDI DMX device in olad
-      shell: |
-        pid=$(ola_plugin_info | grep -i ftdi | awk '{print $1}')
-        [ -n "$pid" ] && ola_dev_info -p "$pid" | grep -q Device
-      register: _ftdi_device
-      changed_when: false
-      failed_when: false
-
-    - name: no FTDI DMX device found, skipping the patch
-      debug:
-        msg: plug in the FTDI dongle and re-run with --tags ftdi
-      when: _ftdi_device.rc != 0
-
-  roles:
-    # first universe out the FTDI DMX dongle
-    - role: ola/patch
-      tags: patch
-      plugin: ftdi
-      type: out
-      ola_port: '0'
-      universe: "{{ola_universe_id}}"
-      when: _ftdi_device.rc == 0
+  tasks:
+    - name: restart olad
+      service:
+        name: olad
+        state: restarted
 ...
