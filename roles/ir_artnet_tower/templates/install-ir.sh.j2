@@ -1,0 +1,37 @@
+#!/bin/sh
+# Installs the Art-Net IR blaster from the boot partition, without internet.
+# The SD builder writes it and cloud-init runs it on first boot. Safe to run
+# again: sudo sh /boot/firmware/ir-artnet/install-ir.sh
+# Written by ansible-raspi-dmx, role ir_artnet_tower.
+set -eu
+src=$(cd "$(dirname "$0")" && pwd)
+dir={{ ir_artnet_dir | quote }}
+venv={{ ir_artnet_venv | quote }}
+user={{ ir_artnet_user | quote }}
+
+# Raspberry Pi OS Lite ships all three. If an image ever drops one, say which.
+command -v ir-ctl >/dev/null || { echo "ir-ctl is missing (package v4l-utils)" >&2; exit 1; }
+python3 -c 'import yaml' || { echo "python3-yaml is missing" >&2; exit 1; }
+python3 -c 'import ensurepip' || { echo "python3-venv is missing" >&2; exit 1; }
+
+install -d -o "$user" -m 0755 "$dir" "$dir/ir_artnet" "$dir/remotes"
+install -o "$user" -m 0644 "$src"/ir_artnet/*.py "$dir/ir_artnet/"
+install -o "$user" -m 0644 "$src"/remotes/*.ir "$dir/remotes/"
+install -o "$user" -m 0644 "$src/config.yaml" "$dir/config.yaml"
+
+# same venv ir_towers.yml uses, so that playbook can still update this Pi
+[ -x "$venv/bin/python" ] || runuser -u "$user" -- python3 -m venv --system-site-packages "$venv"
+
+# the service runs as $user and must be able to open {{ ir_artnet_lirc_device }}
+usermod -a -G video "$user"
+echo 'SUBSYSTEM=="lirc", GROUP="video", MODE="0660"' > /etc/udev/rules.d/99-ir-artnet-lirc.rules
+udevadm control --reload && udevadm trigger --subsystem-match=lirc || true
+
+# a config the daemon can't load should fail here, not at the show
+(cd "$dir" && runuser -u "$user" -- "$venv/bin/python" -m ir_artnet --config "$dir/config.yaml" --list)
+
+install -m 0644 "$src/ir-artnet.service" /etc/systemd/system/ir-artnet.service
+systemctl daemon-reload
+systemctl enable ir-artnet
+systemctl restart --no-block ir-artnet
+echo "ir-artnet installed"

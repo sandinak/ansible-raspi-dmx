@@ -6,6 +6,21 @@
 #   ansible-playbook playbooks/sd_builder.yml -K -e sd_host=cs-2
 #
 # Insert one SD card at a time. See README.md for the options.
+# An IR tower's software is packed first, so a cue map the daemon can't load
+# stops here, before anything is burned.
+- name: pack the infrared software for {{ sd_host | default('the card') }}
+  hosts: "{{ sd_host | default('none') }}:&ir_towers"
+  gather_facts: no
+  connection: local
+  vars:
+    ansible_connection: local
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+  tasks:
+    - name: pack it
+      include_role:
+        name: ir_artnet_tower
+        tasks_from: card
+
 - name: burn and preseed a raspi SD card
   hosts: sd_builder
   gather_facts: yes

@@ -10,6 +10,8 @@
 # card also gets the Fadecandy server (prebuilt, from this repo's fcserver
 # release), its config and service, and starts it on first boot. If it has
 # ola_step_universes (steps), the card gets OLA the same way, see ola.yml.
+# IR towers get the infrared daemon, packed by the first play of
+# playbooks/sd_builder.yml.
 # Its config.txt lines (global.config_txt + config_txt, e.g. the gpio-ir-tx
 # overlay for ir_towers) go on the card too.
 - name: check {{ sd_mountpoint }} is a cloud-init image
@@ -101,6 +103,23 @@
 - name: ola
   when: _sd_ola_plugins | default({}) | length > 0
   include_tasks: ola.yml
+
+- name: infrared daemon (ir_towers)
+  when: sd_host is defined and sd_host in groups['ir_towers'] | default([])
+  block:
+    - name: use the software packed for {{ sd_host | default('') }}
+      set_fact:
+        _sd_ir_card: "{{ hostvars[sd_host]._ir_card.path }}"
+
+    - name: copy it to the card
+      copy:
+        src: "{{ _sd_ir_card }}/"
+        dest: "{{ sd_mountpoint }}/ir-artnet/"
+
+    - name: remove the packed copy
+      file:
+        path: "{{ _sd_ir_card }}"
+        state: absent
 
 - name: card will boot as {{ _sd_hostname | default('raspberrypi', true) }}
   debug:

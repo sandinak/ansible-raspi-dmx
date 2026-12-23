@@ -132,14 +132,27 @@ git submodule update --init
 Towers are the `ir_towers` group in `inventory/show/show.yml` (Art-Net node
 block: 172.18.2.32/27 on LIGHTS, same positions on CONTROL 172.18.1.0/24). Each needs `ir_artnet_universe`, matching its QLC+
 output universe. The cue map is `ir_artnet_channels`; the default in
-`roles/ir_artnet_tower/defaults/main.yml` is the field-tested two-channel
-candle patch (ch1 function, ch2 repeat). Build a card and provision:
+`roles/ir_artnet_tower/defaults/main.yml` matches qlcconsole's **Generic >
+IR Candle Remote** (ch1 Select, ch2 Window: how long to resend, in tenths of a
+second, 255 = constantly). Build a card:
 ```
 ansible-playbook playbooks/sd_builder.yml -K -e sd_host=at1-ir
-# after it boots
-ansible-playbook playbooks/build/raspi.yml -l at1-ir
-ansible-playbook playbooks/build/ir_towers.yml -l at1-ir
 ```
+The card carries the daemon, its config and the IR codes, and installs them on
+first boot with no internet, so the tower works without another playbook. The
+log is `/var/log/cloud-init-output.log` on the Pi; check it with
+`systemctl status ir-artnet`. To change a running tower later:
+```
+ansible-playbook playbooks/build/ir_towers.yml -l at1-ir   # needs internet on the Pi
+```
+
+**Check each tower's LED driver.** If it inverts the signal (tower 1's
+prototype has a 2N3904 level shifter that does), set
+`ir_artnet_active_low: true` on that host in `inventory/show/show.yml` before
+burning. It adds `invert=1` to the `gpio-ir-tx` overlay. Set wrong, the
+emitters are on when they should be off. A direct AO3400A driver needs `false`,
+the default.
+
 `ir_towers.yml` first renders each tower's config and loads it with the
 daemon on your machine, so a cue that names a missing IR code fails before
 any tower is touched. It installs the daemon in a venv under `/opt/ir-artnet`
