@@ -1,0 +1,48 @@
+---
+# Pack everything this tower needs into a folder on the machine running
+# Ansible, for the SD builder to put on the card. templates/install-ir.sh.j2 installs
+# it on first boot, without internet. It uses the same config and unit
+# templates as main.yml. Nothing here touches the tower.
+- name: check the cue map
+  import_tasks: checks.yml
+
+- name: ir-ctl is the only backend a card can carry
+  assert:
+    that: ir_artnet_transmit_backend == 'ir-ctl'
+    fail_msg: pigpio isn't in the Raspberry Pi OS image; use ir_towers.yml for it
+
+- name: make a folder for {{ inventory_hostname }}'s infrared software
+  tempfile:
+    state: directory
+    suffix: .ir-card
+  register: _ir_card
+
+- name: make its subfolders
+  file:
+    path: "{{ _ir_card.path }}/{{ item }}"
+    state: directory
+    mode: "0755"
+  loop: [ir_artnet, remotes]
+
+# sources only, no __pycache__
+- name: copy the daemon and the IR codes
+  copy:
+    src: "{{ item.src }}"
+    dest: "{{ _ir_card.path }}/{{ item.dir }}/"
+    mode: "0644"
+  loop: >-
+    {{ (query('fileglob', ir_artnet_src ~ '/ir_artnet/*.py') | map('community.general.dict_kv', 'src') | map('combine', {'dir': 'ir_artnet'}) | list)
+       + (query('fileglob', ir_artnet_src ~ '/remotes/*.ir') | map('community.general.dict_kv', 'src') | map('combine', {'dir': 'remotes'}) | list) }}
+  loop_control:
+    label: "{{ item.src | basename }}"
+
+- name: write its config, unit and installer
+  template:
+    src: "{{ item }}.j2"
+    dest: "{{ _ir_card.path }}/{{ item }}"
+    mode: "0644"
+  loop:
+    - config.yaml
+    - ir-artnet.service
+    - install-ir.sh
+...

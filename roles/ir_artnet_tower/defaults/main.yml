@@ -43,18 +43,16 @@ ir_artnet_long_name: "{{ inventory_hostname }} IR blaster"
 ir_artnet_ir_files:
   candles: remotes/candles.ir
 
-# Cue map. Default is the two-channel candle personality that was field
-# tested from QLC+ on 2026-08-27 (config.candles-2ch.yaml in the daemon repo):
-#   ch1 FUNCTION  0 none, 1 On, 2 Off, 3 Candle, 4 Light, 5 Dim, 6 Brighten
-#   ch2 REPEAT    0 continuous while selected, N = send N times
-# Re-firing the same function needs ch1 to change (drop to 0 and back).
+# Cue map. Default matches qlcconsole's fixture Generic > IR Candle Remote
+# (config.candles-window.yaml in the daemon repo):
+#   ch1 SELECT  0 nothing, 1 On, 2 Off, 3 Candle, 4 Light, 5 Dim, 6 Brighten
+#   ch2 WINDOW  how long to resend, in tenths of a second; 255 = constantly
+# A change of either channel sends the button again.
 ir_artnet_channels:
-  - mode: selector
+  - mode: window
     name: IR
     select_channel: 1
-    count_channel: 2
-    max_hz: 8
-    floor: 1
+    window_channel: 2
     repeats: 1
     table:
       1: "candles:On"

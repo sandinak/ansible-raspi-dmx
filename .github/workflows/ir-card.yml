@@ -1,0 +1,46 @@
+name: ir-card
+
+# Builds an IR tower's card files and installs them the way first boot does,
+# in the current Raspberry Pi OS Lite image, with no network. Catches an image
+# that drops a package the daemon needs.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/ir-card.yml
+      - bin/test_ir_card.sh
+      - external/ir-artnet-controller
+      - inventory/global/group_vars/ir_towers/**
+      - inventory/show/show.yml
+      - playbooks/sd_builder.yml
+      - roles/ir_artnet_tower/**
+      - roles/sd_builder/cloud_init/**
+
+jobs:
+  install:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      # only the daemon: .gitmodules doesn't cover every submodule path
+      - uses: actions/checkout@v4
+      - name: fetch the daemon
+        run: git submodule update --init external/ir-artnet-controller
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Ansible
+        run: pip install ansible netaddr
+
+      - name: Get Raspberry Pi OS Lite
+        run: |
+          curl -fsSL -o os.img.xz https://downloads.raspberrypi.com/raspios_lite_arm64_latest
+          xz -d os.img.xz
+          loop=$(sudo losetup --find --show --partscan --read-only os.img)
+          sudo mkdir /mnt/pi
+          sudo mount -o ro "${loop}p2" /mnt/pi
+          sudo tar -C /mnt/pi -c . | docker import - pios:lite
+
+      - name: Build the card files and install them
+        run: bin/test_ir_card.sh at1-ir pios:lite

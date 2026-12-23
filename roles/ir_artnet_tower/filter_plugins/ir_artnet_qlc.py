@@ -93,6 +93,14 @@ def ir_artnet_qlc_channels(channels):
                 add(entry['go_channel'], '%s GO' % prefix, 'Effect',
                     [{'min': 0, 'max': thr - 1, 'name': 'Stop'},
                      {'min': thr, 'max': 255, 'name': 'Go (rising edge)'}])
+        elif mode == 'window':
+            prefix = entry.get('name', 'IR')
+            add(entry['select_channel'], '%s Select' % prefix, 'Effect',
+                _table_caps(entry['table']), gap='Nothing')
+            add(entry['window_channel'], '%s Window' % prefix, 'Maintenance',
+                [{'min': 0, 'max': 254,
+                  'name': 'Resend for 0 - 25.4 s (tenths of a second)'},
+                 {'min': 255, 'max': 255, 'name': 'Resend constantly'}])
         elif mode == 'rate':
             sig = _signal_name(entry['command'])
             add(entry['channel'], sig, 'Effect',

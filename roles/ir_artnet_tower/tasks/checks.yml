@@ -1,0 +1,72 @@
+---
+# Checks on the machine running Ansible, before a tower or its card is touched.
+- name: check the ir-artnet-controller submodule is checked out
+  delegate_to: localhost
+  become: no
+  stat:
+    path: "{{ ir_artnet_src }}/ir_artnet/__main__.py"
+  register: _ir_artnet_src
+  failed_when: not _ir_artnet_src.stat.exists
+
+- name: check {{ inventory_hostname }} has an Art-Net universe
+  assert:
+    that: ir_artnet_universe is defined
+    fail_msg: set ir_artnet_universe for {{ inventory_hostname }} in the inventory
+
+# runs in --check too: it only touches a scratch dir on this machine
+- name: validate the cue map locally
+  delegate_to: localhost
+  become: no
+  check_mode: false
+  block:
+    - name: make a scratch dir for the rendered config
+      tempfile:
+        state: directory
+        suffix: .ir-artnet
+      register: _ir_artnet_tmp
+      changed_when: false
+
+    # ir_files paths are relative to the config file, as on the tower
+    - name: link the IR code libraries next to it
+      file:
+        src: "{{ ir_artnet_src | realpath }}/remotes"
+        dest: "{{ _ir_artnet_tmp.path }}/remotes"
+        state: link
+      changed_when: false
+
+    - name: render the config for {{ inventory_hostname }}
+      template:
+        src: config.yaml.j2
+        dest: "{{ _ir_artnet_tmp.path }}/config.yaml"
+        mode: "0644"
+      changed_when: false
+
+    # Loads the config with the daemon's own Controller (dry mode, no IR):
+    # an unknown mode or a command that isn't in the .ir files fails here
+    # instead of on the tower at load-in.
+    - name: load it with the daemon
+      command:
+        argv:
+          - "{{ ansible_playbook_python }}"
+          - -m
+          - ir_artnet
+          - --config
+          - "{{ _ir_artnet_tmp.path }}/config.yaml"
+          - --list
+      environment:
+        PYTHONPATH: "{{ ir_artnet_src | realpath }}"
+      changed_when: false
+      register: _ir_artnet_list
+
+    - name: commands {{ inventory_hostname }} can fire
+      debug:
+        var: _ir_artnet_list.stdout_lines
+  always:
+    - name: remove the scratch dir
+      file:
+        path: "{{ _ir_artnet_tmp.path }}"
+        state: absent
+      check_mode: false
+      changed_when: false
+      when: _ir_artnet_tmp.path is defined
+...

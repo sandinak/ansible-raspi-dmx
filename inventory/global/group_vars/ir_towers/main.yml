@@ -4,9 +4,16 @@
 
 ir_artnet_gpio_pin: 18
 
+# true for a tower whose LED driver inverts the signal (e.g. an NPN level
+# shifter in front of the MOSFET). Set it per host. Wrong either way, the
+# emitters are on when they should be off.
+ir_artnet_active_low: false
+
+ir_artnet_overlay: "dtoverlay=gpio-ir-tx,gpio_pin={{ ir_artnet_gpio_pin }}{{ ',invert=1' if ir_artnet_active_low | bool else '' }}"
+
 # config.txt lines for these Pis. The base raspi role applies them, and the
 # SD builder writes them to the card for -e sd_host=<tower>, so /dev/lirc0 is
 # there on first boot and no extra reboot is needed.
 config_txt:
-  - "dtoverlay=gpio-ir-tx,gpio_pin={{ ir_artnet_gpio_pin }}"
+  - "{{ ir_artnet_overlay }}"
 ...

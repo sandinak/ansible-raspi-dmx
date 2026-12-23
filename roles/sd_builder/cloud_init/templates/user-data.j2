@@ -36,7 +36,8 @@ write_files:
     content: {{ lookup('file', role_path ~ '/../../fadecandy/files/etc/systemd/system/fcserver.service') | to_json }}
 {% endif %}
 {% set _ola = _sd_ola_plugins | default({}) | length > 0 %}
-{% if _fc is not none or _ola %}
+{% set _ir = _sd_ir_card is defined %}
+{% if _fc is not none or _ola or _ir %}
 
 # Install what the SD builder copied to the boot partition; no internet
 # needed. Output goes to /var/log/cloud-init-output.log.
@@ -55,4 +56,7 @@ runcmd:
 {% endif %}
 {% if _ola %}
   - [sh, /boot/firmware/ola/install-ola.sh]
+{% endif %}
+{% if _ir %}
+  - [sh, /boot/firmware/ir-artnet/install-ir.sh]
 {% endif %}
